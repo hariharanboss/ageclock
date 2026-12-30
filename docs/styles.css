@@ -947,23 +947,26 @@ html[data-theme="dark"] .phone-shadow-ground {
   margin-bottom: 0;
 }
 
-.cal-picker-btn {
+.cal-wrap {
   position: relative;
+}
+
+.cal-picker-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.24rem 0.55rem;
+  padding: 0.28rem 0.62rem;
   border-radius: 7px;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--ink-mid);
   font-size: 0.68rem;
   cursor: pointer;
-  overflow: hidden;
-  transition: border-color 0.2s ease, color 0.2s ease;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 }
 
-.cal-picker-btn:hover {
+.cal-picker-btn:hover,
+.cal-picker-btn[aria-expanded="true"] {
   border-color: var(--ink);
   color: var(--ink);
 }
@@ -974,13 +977,112 @@ html[data-theme="dark"] .phone-shadow-ground {
   flex-shrink: 0;
 }
 
-.cal-picker-btn input[type="date"] {
+.cal-popover {
   position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: 276px;
+  padding: 0.85rem;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+  animation: calPop 0.18s var(--ease);
+}
+
+.cal-popover[hidden] {
+  display: none;
+}
+
+@keyframes calPop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.cal-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-bottom: 0.65rem;
+}
+
+.cal-nav-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1;
   cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cal-nav-btn:hover {
+  border-color: var(--ink);
+}
+
+.cal-selects {
+  display: flex;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.cal-select {
+  width: 100%;
+  height: 28px;
+  padding: 0 0.35rem;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cal-weekdays,
+.cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.cal-weekdays {
+  font-size: 0.62rem;
+  color: var(--ink-low);
+  margin-bottom: 0.35rem;
+}
+
+.cal-day {
+  height: 32px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cal-day:hover {
+  background: var(--surface-inset);
+}
+
+.cal-day.is-selected {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-weight: 700;
+}
+
+.cal-day.is-empty {
+  pointer-events: none;
 }
 
 .dob-parts-grid {

@@ -314,7 +314,14 @@
     });
   });
 
-  const dobInput = document.getElementById("sim-dob");
+  const calToggle = document.getElementById("cal-toggle");
+  const calPopover = document.getElementById("cal-popover");
+  const calPrevM = document.getElementById("cal-prev-m");
+  const calNextM = document.getElementById("cal-next-m");
+  const calMonthSel = document.getElementById("cal-month-sel");
+  const calYearSel = document.getElementById("cal-year-sel");
+  const calDaysEl = document.getElementById("cal-days");
+
   const dayInput = document.getElementById("sim-day");
   const monthInput = document.getElementById("sim-month");
   const yearInput = document.getElementById("sim-year");
@@ -328,10 +335,119 @@
   const simMars = document.getElementById("sim-mars");
   let simFace = "decimal";
   let simState = { year: 2000, month: 1, day: 1 };
+  let calView = { year: 2000, month: 1 };
+
+  const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  if (calMonthSel) {
+    MONTH_NAMES.forEach((mName, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx + 1);
+      opt.textContent = mName;
+      calMonthSel.appendChild(opt);
+    });
+  }
+
+  if (calYearSel) {
+    for (let y = 2099; y >= 1900; y--) {
+      const opt = document.createElement("option");
+      opt.value = String(y);
+      opt.textContent = String(y);
+      calYearSel.appendChild(opt);
+    }
+  }
 
   function daysInMonth(year, month) {
     return new Date(year, month, 0).getDate();
   }
+
+  function renderCalendarGrid() {
+    if (!calDaysEl || !calMonthSel || !calYearSel) return;
+    calMonthSel.value = String(calView.month);
+    calYearSel.value = String(calView.year);
+
+    const firstWeekday = new Date(calView.year, calView.month - 1, 1).getDay();
+    const totalDays = daysInMonth(calView.year, calView.month);
+    calDaysEl.innerHTML = "";
+
+    for (let i = 0; i < firstWeekday; i++) {
+      const empty = document.createElement("span");
+      empty.className = "cal-day is-empty";
+      calDaysEl.appendChild(empty);
+    }
+
+    for (let d = 1; d <= totalDays; d++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cal-day";
+      btn.textContent = String(d);
+      if (calView.year === simState.year && calView.month === simState.month && d === simState.day) {
+        btn.classList.add("is-selected");
+      }
+      btn.addEventListener("click", () => {
+        simState = { year: calView.year, month: calView.month, day: d };
+        syncDobInputs("calendar");
+        closeCalendar();
+      });
+      calDaysEl.appendChild(btn);
+    }
+  }
+
+  function openCalendar() {
+    if (!calPopover || !calToggle) return;
+    calView = { year: simState.year, month: simState.month };
+    renderCalendarGrid();
+    calPopover.hidden = false;
+    calToggle.setAttribute("aria-expanded", "true");
+  }
+
+  function closeCalendar() {
+    if (!calPopover || !calToggle) return;
+    calPopover.hidden = true;
+    calToggle.setAttribute("aria-expanded", "false");
+  }
+
+  calToggle?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (calPopover?.hidden) openCalendar();
+    else closeCalendar();
+  });
+
+  calPopover?.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => {
+    if (calPopover && !calPopover.hidden) closeCalendar();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && calPopover && !calPopover.hidden) closeCalendar();
+  });
+
+  calPrevM?.addEventListener("click", () => {
+    calView.month -= 1;
+    if (calView.month < 1) {
+      calView.month = 12;
+      calView.year = Math.max(1900, calView.year - 1);
+    }
+    renderCalendarGrid();
+  });
+
+  calNextM?.addEventListener("click", () => {
+    calView.month += 1;
+    if (calView.month > 12) {
+      calView.month = 1;
+      calView.year = Math.min(2099, calView.year + 1);
+    }
+    renderCalendarGrid();
+  });
+
+  calMonthSel?.addEventListener("change", () => {
+    calView.month = Number(calMonthSel.value);
+    renderCalendarGrid();
+  });
+
+  calYearSel?.addEventListener("change", () => {
+    calView.year = Number(calYearSel.value);
+    renderCalendarGrid();
+  });
 
   function flashUpdatedReadouts() {
     [simMain, simBeats, simOrbit, simWeeks, simMars].forEach((el) => {
@@ -350,8 +466,9 @@
     if (source !== "day" && dayInput) dayInput.value = String(simState.day);
     if (source !== "month" && monthInput) monthInput.value = String(simState.month);
     if (source !== "year" && yearInput) yearInput.value = String(simState.year);
-    if (source !== "calendar" && dobInput) {
-      dobInput.value = `${String(simState.year).padStart(4, "0")}-${p2(simState.month)}-${p2(simState.day)}`;
+    if (calPopover && !calPopover.hidden) {
+      calView = { year: simState.year, month: simState.month };
+      renderCalendarGrid();
     }
     tickClocks();
     flashUpdatedReadouts();
@@ -389,15 +506,6 @@
       simState.year = Math.max(1900, Math.min(2099, v));
     }
     syncDobInputs("blur");
-  });
-
-  dobInput?.addEventListener("change", () => {
-    if (!dobInput.value) return;
-    const parts = dobInput.value.split("-").map(Number);
-    if (parts.length === 3 && !parts.some(Number.isNaN) && parts[0] >= 1900) {
-      simState = { year: parts[0], month: parts[1], day: parts[2] };
-      syncDobInputs("calendar");
-    }
   });
 
   document.querySelectorAll("[data-step-target]").forEach((btn) => {

@@ -327,13 +327,29 @@
               <div class="console-dob-field">
                 <div class="dob-header-row">
                   <span class="group-lbl mono">BIRTH DATE (LOCAL ONLY)</span>
-                  <label class="cal-picker-btn mono" title="Open calendar picker">
-                    <svg viewBox="0 0 24 24" class="cal-ico" aria-hidden="true">
-                      <path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/>
-                    </svg>
-                    <span>Calendar</span>
-                    <input id="sim-dob" type="date" value="2000-01-01" min="1900-01-01" max="2099-12-31" aria-label="Pick birth date from calendar" />
-                  </label>
+                  <div class="cal-wrap">
+                    <button type="button" class="cal-picker-btn mono" id="cal-toggle" aria-expanded="false" aria-controls="cal-popover" title="Open calendar picker">
+                      <svg viewBox="0 0 24 24" class="cal-ico" aria-hidden="true">
+                        <path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/>
+                      </svg>
+                      <span>Calendar</span>
+                    </button>
+
+                    <div class="cal-popover" id="cal-popover" hidden role="dialog" aria-label="Choose birth date">
+                      <div class="cal-pop-head">
+                        <button type="button" class="cal-nav-btn" id="cal-prev-m" aria-label="Previous month">‹</button>
+                        <div class="cal-selects">
+                          <select id="cal-month-sel" class="cal-select mono" aria-label="Month"></select>
+                          <select id="cal-year-sel" class="cal-select mono" aria-label="Year"></select>
+                        </div>
+                        <button type="button" class="cal-nav-btn" id="cal-next-m" aria-label="Next month">›</button>
+                      </div>
+                      <div class="cal-weekdays mono" aria-hidden="true">
+                        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                      </div>
+                      <div class="cal-days mono" id="cal-days"></div>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="dob-parts-grid">
