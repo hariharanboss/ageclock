@@ -40,6 +40,7 @@ fun DecimalYearsFace(
         contentAlignment = Alignment.Center
     ) {
         val fontSize = when {
+            maxWidth < 310.dp -> 26.sp
             maxWidth < 360.dp -> 30.sp
             maxWidth < 420.dp -> 36.sp
             maxWidth < 600.dp -> 42.sp
@@ -243,11 +244,13 @@ fun BigSecondsFace(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
+        val digitsCount = elapsed.totalSeconds.toString().length
         val fontSize = when {
+            maxWidth < 320.dp || (maxWidth < 380.dp && digitsCount >= 10) -> 30.sp
             maxWidth < 360.dp -> 34.sp
-            maxWidth < 420.dp -> 42.sp
-            maxWidth < 600.dp -> 50.sp
-            else -> 60.sp
+            maxWidth < 420.dp -> 40.sp
+            maxWidth < 600.dp -> 48.sp
+            else -> 58.sp
         }
 
         Column(
@@ -282,65 +285,87 @@ fun CountdownFace(
 ) {
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US) }
 
-    Column(
+    BoxWithConstraints(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = if (countdown.turningAge > 0) "TURNING ${countdown.turningAge}" else "NEXT BIRTHDAY",
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp
-            ),
-            color = MaterialTheme.colorScheme.primary
-        )
+        val isCompact = maxWidth < 360.dp
+        val valueFontSize = if (isCompact) 18.sp else 22.sp
+        val unitFontSize = if (isCompact) 9.sp else 10.sp
+        val cardPadV = if (isCompact) 10.dp else 12.dp
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = "on ${countdown.nextBirthdayDate.format(dateFormatter)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            CountdownUnitCard(
-                value = "${countdown.days}",
-                unit = "DAYS",
-                modifier = Modifier.weight(1f)
+            Text(
+                text = if (countdown.turningAge > 0) "TURNING ${countdown.turningAge}" else "NEXT BIRTHDAY",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp
+                ),
+                color = MaterialTheme.colorScheme.primary
             )
-            CountdownUnitCard(
-                value = String.format(Locale.US, "%02d", countdown.hours),
-                unit = "HOURS",
-                modifier = Modifier.weight(1f)
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = "on ${countdown.nextBirthdayDate.format(dateFormatter)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            CountdownUnitCard(
-                value = String.format(Locale.US, "%02d", countdown.minutes),
-                unit = "MINS",
-                modifier = Modifier.weight(1f)
-            )
-            CountdownUnitCard(
-                value = String.format(Locale.US, "%02d", countdown.seconds),
-                unit = "SECS",
-                modifier = Modifier.weight(1f)
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                CountdownUnitCard(
+                    value = "${countdown.days}",
+                    unit = "DAYS",
+                    valueFontSize = valueFontSize,
+                    unitFontSize = unitFontSize,
+                    cardPadV = cardPadV,
+                    modifier = Modifier.weight(1f)
+                )
+                CountdownUnitCard(
+                    value = String.format(Locale.US, "%02d", countdown.hours),
+                    unit = "HOURS",
+                    valueFontSize = valueFontSize,
+                    unitFontSize = unitFontSize,
+                    cardPadV = cardPadV,
+                    modifier = Modifier.weight(1f)
+                )
+                CountdownUnitCard(
+                    value = String.format(Locale.US, "%02d", countdown.minutes),
+                    unit = "MINS",
+                    valueFontSize = valueFontSize,
+                    unitFontSize = unitFontSize,
+                    cardPadV = cardPadV,
+                    modifier = Modifier.weight(1f)
+                )
+                CountdownUnitCard(
+                    value = String.format(Locale.US, "%02d", countdown.seconds),
+                    unit = "SECS",
+                    valueFontSize = valueFontSize,
+                    unitFontSize = unitFontSize,
+                    cardPadV = cardPadV,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = String.format(Locale.US, ".%03d s", (countdown.fractionalSeconds * 1000).toInt()),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = String.format(Locale.US, ".%03d s", (countdown.fractionalSeconds * 1000).toInt()),
-            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-        )
     }
 }
 
@@ -348,6 +373,9 @@ fun CountdownFace(
 private fun CountdownUnitCard(
     value: String,
     unit: String,
+    valueFontSize: androidx.compose.ui.unit.TextUnit,
+    unitFontSize: androidx.compose.ui.unit.TextUnit,
+    cardPadV: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -356,30 +384,30 @@ private fun CountdownUnitCard(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 2.dp),
+            modifier = Modifier.padding(vertical = cardPadV, horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
-                ),
+                fontSize = valueFontSize,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = unit,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    letterSpacing = 0.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                ),
+                fontSize = unitFontSize,
+                letterSpacing = 0.5.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

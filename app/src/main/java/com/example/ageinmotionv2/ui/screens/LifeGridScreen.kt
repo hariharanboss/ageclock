@@ -286,13 +286,13 @@ fun LifeGridScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // Current Year Status Pill
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "Currently Age ${summary.currentAgeYears} • Week ${summary.currentWeekInYear + 1} of 52",
+                            text = "Age ${summary.currentAgeYears} • Week ${summary.currentWeekInYear + 1} of 52",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -422,6 +422,7 @@ private fun DecadeFilterChip(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LifeErasLegend() {
     Surface(
@@ -438,17 +439,18 @@ private fun LifeErasLegend() {
                     letterSpacing = 0.8.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.padding(bottom = 6.dp)
+                modifier = Modifier.padding(bottom = 8.dp)
             )
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                LifeGridCalculator.ERAS.take(3).forEach { era ->
+                LifeGridCalculator.ERAS.forEach { era ->
+                    val shortName = era.name.substringBefore(" &")
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(end = 4.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
@@ -456,36 +458,9 @@ private fun LifeErasLegend() {
                                 .clip(CircleShape)
                                 .background(era.color)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = "${era.ageRange.first}-${era.ageRange.last}y",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                LifeGridCalculator.ERAS.drop(3).forEach { era ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(end = 4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(era.color)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "${era.ageRange.first}-${era.ageRange.last}y",
+                            text = "${era.ageRange.first}–${era.ageRange.last}y $shortName",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -673,8 +648,8 @@ private fun DecadeGridCanvas(
         val dotsWidth = size.width - dotsStartX
         val totalWeeks = LifeGridCalculator.WEEKS_PER_YEAR
         val stepX = dotsWidth / totalWeeks.toFloat()
-        val passedRadius = 2.15.dp.toPx()
-        val futureRadius = 1.75.dp.toPx()
+        val passedRadius = minOf(2.15.dp.toPx(), stepX * 0.38f)
+        val futureRadius = minOf(1.75.dp.toPx(), stepX * 0.30f)
 
         for (yearIdx in 0 until yearsCount) {
             val age = startAge + yearIdx

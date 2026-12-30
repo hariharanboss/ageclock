@@ -121,11 +121,9 @@ fun MilestonesScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
         ) {
             // ──────────────────────────────────────────────
             // 1. HERO SUMMARY HUD
@@ -536,17 +534,22 @@ private fun NextMilestoneBanner(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = "⚡", fontSize = 15.sp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                ) {
+                    Text(text = "⚡", fontSize = 14.sp)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "NEXT IMMINENT MILESTONE",
+                        text = "NEXT MILESTONE",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp,
                             fontSize = 10.sp
                         ),
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
@@ -564,16 +567,18 @@ private fun NextMilestoneBanner(
                         val countdownText = when {
                             milestone.daysRemaining == 0L -> "TODAY! ⚡"
                             milestone.daysRemaining == 1L -> "TOMORROW!"
-                            else -> "In ${milestone.daysRemaining} days"
+                            else -> "In ${milestone.daysRemaining}d"
                         }
                         Text(
                             text = countdownText,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Black,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp
+                                fontSize = 10.5.sp
                             ),
                             color = milestone.accentColor,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
@@ -743,7 +748,8 @@ private fun MilestoneItemCard(
                     Text(
                         text = milestone.title,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
 
                     // Rarity Badge

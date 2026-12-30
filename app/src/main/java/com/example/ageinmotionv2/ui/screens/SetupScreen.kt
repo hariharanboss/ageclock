@@ -1,27 +1,31 @@
 package com.example.ageinmotionv2.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -37,12 +41,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
@@ -53,8 +58,13 @@ fun SetupScreen(
     initialDate: LocalDate?,
     initialTime: LocalTime?,
     onThemeToggle: () -> Unit,
-    onContinue: (LocalDate, LocalTime?) -> Unit
+    onContinue: (LocalDate, LocalTime?) -> Unit,
+    canCancel: Boolean = false,
+    onCancel: () -> Unit = {}
 ) {
+    if (canCancel) {
+        BackHandler(onBack = onCancel)
+    }
 
     var selectedDate by remember {
         mutableStateOf(initialDate)
@@ -82,165 +92,187 @@ fun SetupScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
             contentAlignment = Alignment.TopCenter
         ) {
+            val minContentHeight = maxHeight
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .widthIn(max = 520.dp)
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(24.dp)
+                    .heightIn(min = minContentHeight)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
 
-            // ─────────────────────────────
-            // THEME SWITCH
-            // ─────────────────────────────
+                // ─────────────────────────────
+                // TOP BAR: CANCEL (if editing) + THEME SWITCH
+                // ─────────────────────────────
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-
-                Text(
-                    text = if (isDarkTheme) "Dark" else "Light",
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-
-                Spacer(
-                    modifier = Modifier.size(8.dp)
-                )
-
-                Switch(
-                    checked = isDarkTheme,
-                    onCheckedChange = {
-                        onThemeToggle()
-                    }
-                )
-            }
-
-        // ─────────────────────────────
-        // MAIN CONTENT
-        // ─────────────────────────────
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-
-            Text(
-                text = "AgeClock",
-                fontSize = 28.sp
-            )
-
-            Spacer(
-                modifier = Modifier.height(16.dp)
-            )
-
-            Text(
-                text = "When did your journey begin?",
-                fontSize = 18.sp
-            )
-
-            Spacer(
-                modifier = Modifier.height(32.dp)
-            )
-
-            // ─────────────────────────
-            // BIRTH DATE
-            // ─────────────────────────
-
-            OutlinedButton(
-                onClick = {
-                    showDatePicker = true
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-
-                Text(
-                    text = selectedDate?.format(dateFormatter)
-                        ?: "Select birth date"
-                )
-            }
-
-            Spacer(
-                modifier = Modifier.height(16.dp)
-            )
-
-            // ─────────────────────────
-            // BIRTH TIME
-            // ─────────────────────────
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        showTimePicker = true
-                    },
-                    modifier = Modifier.weight(1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (canCancel) Arrangement.SpaceBetween else Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = selectedTime?.format(timeFormatter)
-                            ?: "Add birth time (optional)"
-                    )
-                }
-
-                if (selectedTime != null) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    OutlinedButton(
-                        onClick = {
-                            selectedTime = null
+                    if (canCancel) {
+                        TextButton(onClick = onCancel) {
+                            Text("Cancel")
                         }
-                    ) {
-                        Text("Reset")
                     }
-                }
-            }
 
-            Spacer(
-                modifier = Modifier.height(32.dp)
-            )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = if (isDarkTheme) "Dark" else "Light",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
 
-            // ─────────────────────────
-            // CONTINUE
-            // ─────────────────────────
+                        Spacer(
+                            modifier = Modifier.size(8.dp)
+                        )
 
-            Button(
-                onClick = {
-
-                    selectedDate?.let { date ->
-
-                        onContinue(
-                            date,
-                            selectedTime
+                        Switch(
+                            checked = isDarkTheme,
+                            onCheckedChange = {
+                                onThemeToggle()
+                            }
                         )
                     }
-                },
-                enabled = selectedDate != null,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+                }
 
-                Text("Continue")
+                // ─────────────────────────────
+                // MAIN CONTENT
+                // ─────────────────────────────
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+
+                    Text(
+                        text = "AgeClock",
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+
+                    Spacer(
+                        modifier = Modifier.height(10.dp)
+                    )
+
+                    Text(
+                        text = "When did your journey begin?",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(
+                        modifier = Modifier.height(28.dp)
+                    )
+
+                    // ─────────────────────────
+                    // BIRTH DATE
+                    // ─────────────────────────
+
+                    OutlinedButton(
+                        onClick = {
+                            showDatePicker = true
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+
+                        Text(
+                            text = selectedDate?.format(dateFormatter)
+                                ?: "Select birth date"
+                        )
+                    }
+
+                    Spacer(
+                        modifier = Modifier.height(12.dp)
+                    )
+
+                    // ─────────────────────────
+                    // BIRTH TIME
+                    // ─────────────────────────
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                showTimePicker = true
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Text(
+                                text = selectedTime?.format(timeFormatter)
+                                    ?: "Add birth time (optional)",
+                                maxLines = 1
+                            )
+                        }
+
+                        if (selectedTime != null) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    selectedTime = null
+                                },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text("Reset")
+                            }
+                        }
+                    }
+
+                    Spacer(
+                        modifier = Modifier.height(24.dp)
+                    )
+
+                    // ─────────────────────────
+                    // CONTINUE
+                    // ─────────────────────────
+
+                    Button(
+                        onClick = {
+
+                            selectedDate?.let { date ->
+
+                                onContinue(
+                                    date,
+                                    selectedTime
+                                )
+                            }
+                        },
+                        enabled = selectedDate != null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+
+                        Text("Continue")
+                    }
+                }
+
+                Text(
+                    text = "v${com.example.ageinmotionv2.BuildConfig.VERSION_NAME} (Build ${com.example.ageinmotionv2.BuildConfig.VERSION_CODE})",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "v${com.example.ageinmotionv2.BuildConfig.VERSION_NAME} (Build ${com.example.ageinmotionv2.BuildConfig.VERSION_CODE})",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
         }
-    }
 
     // ─────────────────────────────────
     // DATE PICKER
@@ -249,9 +281,19 @@ fun SetupScreen(
     if (showDatePicker) {
 
         val initialMillis = selectedDate?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+        val todayEndMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         val datePickerState =
             rememberDatePickerState(
-                initialSelectedDateMillis = initialMillis
+                initialSelectedDateMillis = initialMillis,
+                selectableDates = object : SelectableDates {
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                        return utcTimeMillis <= todayEndMillis
+                    }
+
+                    override fun isSelectableYear(year: Int): Boolean {
+                        return year <= LocalDate.now().year
+                    }
+                }
             )
 
         DatePickerDialog(
@@ -381,6 +423,5 @@ fun SetupScreen(
             )
         }
     }
-}
-}
+    }
 }

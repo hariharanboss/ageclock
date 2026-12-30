@@ -12,9 +12,18 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.ageinmotionv2.widget.AgeUpdateService
 import com.example.ageinmotionv2.widget.AgeWidgetReceiver
 import com.example.ageinmotionv2.ui.WidgetTheme
@@ -29,10 +38,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.font.FontWeight
@@ -117,6 +125,7 @@ fun AgeInMotionApp(
     preferences: AgePreferences
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
 
     val birthDateFlow by preferences.birthDate.collectAsStateWithLifecycle(initialValue = null)
     val birthTimeFlow by preferences.birthTime.collectAsStateWithLifecycle(initialValue = null)
@@ -157,6 +166,8 @@ fun AgeInMotionApp(
                 initialDate = initialDate,
                 initialTime = initialTime,
                 onThemeToggle = onThemeToggle,
+                canCancel = hasBirthData,
+                onCancel = { isEditing = false },
                 onContinue = { date, time ->
                     scope.launch {
                         preferences.saveBirthDate(date.format(ISO_DATE))
@@ -211,6 +222,7 @@ fun AgeDisplayScreen(
 ) {
 
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
 
     val birthDateTime = remember(birthDate, birthTime) {
         LocalDateTime.of(birthDate, birthTime)
@@ -275,7 +287,6 @@ fun AgeDisplayScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 520.dp)
-                    .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -324,243 +335,305 @@ fun AgeDisplayScreen(
                 // ─────────────────────────────
                 // TAB CONTENT
                 // ─────────────────────────────
-                when (currentTab) {
-                    AppTab.CLOCK -> {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
+                AnimatedContent(
+                    targetState = currentTab,
+                    transitionSpec = {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                    },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    label = "tabTransition"
+                ) { activeTab ->
+                    when (activeTab) {
+                        AppTab.CLOCK -> {
+                            BoxWithConstraints(
+                                modifier = Modifier.fillMaxSize()
                             ) {
-                                when (clockFace) {
-                                    ClockFace.DecimalYears -> DecimalYearsFace(years)
-                                    ClockFace.Breakdown -> BreakdownFace(breakdown)
-                                    ClockFace.BigSeconds -> BigSecondsFace(elapsed)
-                                    ClockFace.NextBirthday -> CountdownFace(countdown)
-                                }
-                            }
-
-                            // ─────────────────────────────
-                            // SUMMARY & ADD TO HOME SCREEN
-                            // ─────────────────────────────
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
+                                val minHeight = maxHeight
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                        .heightIn(min = minHeight)
+                                        .verticalScroll(rememberScrollState()),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(
-                                        text = clockFace.summary,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center
-                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
 
-                                    Spacer(modifier = Modifier.height(10.dp))
-
-                                    Text(
-                                        text = "Widget Appearance",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                                    )
-
-                                    Spacer(modifier = Modifier.height(6.dp))
-
-                                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                        val isWide = maxWidth >= 460.dp
-                                        if (isWide) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                WidgetTheme.entries.forEach { theme ->
-                                                    WidgetThemeChip(
-                                                        theme = theme,
-                                                        isSelected = theme == widgetTheme,
-                                                        onClick = { onWidgetThemeChange(theme) },
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                }
-                                            }
-                                        } else {
-                                            Column(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    WidgetThemeChip(
-                                                        theme = WidgetTheme.OledBlack,
-                                                        isSelected = widgetTheme == WidgetTheme.OledBlack,
-                                                        onClick = { onWidgetThemeChange(WidgetTheme.OledBlack) },
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                    WidgetThemeChip(
-                                                        theme = WidgetTheme.FrostedDark,
-                                                        isSelected = widgetTheme == WidgetTheme.FrostedDark,
-                                                        onClick = { onWidgetThemeChange(WidgetTheme.FrostedDark) },
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                }
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    WidgetThemeChip(
-                                                        theme = WidgetTheme.FrostedLight,
-                                                        isSelected = widgetTheme == WidgetTheme.FrostedLight,
-                                                        onClick = { onWidgetThemeChange(WidgetTheme.FrostedLight) },
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                    WidgetThemeChip(
-                                                        theme = WidgetTheme.Transparent,
-                                                        isSelected = widgetTheme == WidgetTheme.Transparent,
-                                                        onClick = { onWidgetThemeChange(WidgetTheme.Transparent) },
-                                                        modifier = Modifier.weight(1f)
-                                                    )
-                                                }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 16.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        AnimatedContent(
+                                            targetState = clockFace,
+                                            transitionSpec = {
+                                                fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                                            },
+                                            label = "clockFaceTransition"
+                                        ) { activeFace ->
+                                            when (activeFace) {
+                                                ClockFace.DecimalYears -> DecimalYearsFace(years)
+                                                ClockFace.Breakdown -> BreakdownFace(breakdown)
+                                                ClockFace.BigSeconds -> BigSecondsFace(elapsed)
+                                                ClockFace.NextBirthday -> CountdownFace(countdown)
                                             }
                                         }
                                     }
 
-                                    Spacer(modifier = Modifier.height(12.dp))
-
-                                    Button(
-                                        onClick = {
-                                            pinWidgetToHomeScreen(context, clockFace, widgetTheme)
-                                        },
-                                        modifier = Modifier.fillMaxWidth(0.9f),
-                                        shape = RoundedCornerShape(20.dp)
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
+                                        // ─────────────────────────────
+                                        // SUMMARY & ADD TO HOME SCREEN
+                                        // ─────────────────────────────
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 4.dp),
+                                            shape = RoundedCornerShape(16.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Text(
+                                                    text = clockFace.summary,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    textAlign = TextAlign.Center
+                                                )
+
+                                                Spacer(modifier = Modifier.height(10.dp))
+
+                                                Text(
+                                                    text = "Widget Appearance",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                                                )
+
+                                                Spacer(modifier = Modifier.height(6.dp))
+
+                                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                                    val isWide = maxWidth >= 460.dp
+                                                    if (isWide) {
+                                                        Row(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                        ) {
+                                                            WidgetTheme.entries.forEach { theme ->
+                                                                WidgetThemeChip(
+                                                                    theme = theme,
+                                                                    isSelected = theme == widgetTheme,
+                                                                    onClick = {
+                                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                        onWidgetThemeChange(theme)
+                                                                    },
+                                                                    modifier = Modifier.weight(1f)
+                                                                )
+                                                            }
+                                                        }
+                                                    } else {
+                                                        Column(
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                        ) {
+                                                            Row(
+                                                                modifier = Modifier.fillMaxWidth(),
+                                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                            ) {
+                                                                WidgetThemeChip(
+                                                                    theme = WidgetTheme.OledBlack,
+                                                                    isSelected = widgetTheme == WidgetTheme.OledBlack,
+                                                                    onClick = {
+                                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                        onWidgetThemeChange(WidgetTheme.OledBlack)
+                                                                    },
+                                                                    modifier = Modifier.weight(1f)
+                                                                )
+                                                                WidgetThemeChip(
+                                                                    theme = WidgetTheme.FrostedDark,
+                                                                    isSelected = widgetTheme == WidgetTheme.FrostedDark,
+                                                                    onClick = {
+                                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                        onWidgetThemeChange(WidgetTheme.FrostedDark)
+                                                                    },
+                                                                    modifier = Modifier.weight(1f)
+                                                                )
+                                                            }
+                                                            Row(
+                                                                modifier = Modifier.fillMaxWidth(),
+                                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                            ) {
+                                                                WidgetThemeChip(
+                                                                    theme = WidgetTheme.FrostedLight,
+                                                                    isSelected = widgetTheme == WidgetTheme.FrostedLight,
+                                                                    onClick = {
+                                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                        onWidgetThemeChange(WidgetTheme.FrostedLight)
+                                                                    },
+                                                                    modifier = Modifier.weight(1f)
+                                                                )
+                                                                WidgetThemeChip(
+                                                                    theme = WidgetTheme.Transparent,
+                                                                    isSelected = widgetTheme == WidgetTheme.Transparent,
+                                                                    onClick = {
+                                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                        onWidgetThemeChange(WidgetTheme.Transparent)
+                                                                    },
+                                                                    modifier = Modifier.weight(1f)
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+
+                                                Spacer(modifier = Modifier.height(12.dp))
+
+                                                Button(
+                                                    onClick = {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                        pinWidgetToHomeScreen(context, clockFace, widgetTheme)
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth(0.92f),
+                                                    shape = RoundedCornerShape(20.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "+ Add to Home Screen",
+                                                        style = MaterialTheme.typography.labelLarge
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.height(6.dp))
+
+                                        // ─────────────────────────────
+                                        // CLOCK FACE SELECTOR (Adaptive 2x2 or 1x4)
+                                        // ─────────────────────────────
+                                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                            val isWide = maxWidth >= 460.dp
+                                            if (isWide) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    ClockFace.entries.forEach { face ->
+                                                        ClockFaceChip(
+                                                            face = face,
+                                                            isSelected = face == clockFace,
+                                                            onClick = {
+                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                onClockFaceChange(face)
+                                                            },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                }
+                                            } else {
+                                                Column(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        ClockFaceChip(
+                                                            face = ClockFace.DecimalYears,
+                                                            isSelected = clockFace == ClockFace.DecimalYears,
+                                                            onClick = {
+                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                onClockFaceChange(ClockFace.DecimalYears)
+                                                            },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        ClockFaceChip(
+                                                            face = ClockFace.Breakdown,
+                                                            isSelected = clockFace == ClockFace.Breakdown,
+                                                            onClick = {
+                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                onClockFaceChange(ClockFace.Breakdown)
+                                                            },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        ClockFaceChip(
+                                                            face = ClockFace.BigSeconds,
+                                                            isSelected = clockFace == ClockFace.BigSeconds,
+                                                            onClick = {
+                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                onClockFaceChange(ClockFace.BigSeconds)
+                                                            },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        ClockFaceChip(
+                                                            face = ClockFace.NextBirthday,
+                                                            isSelected = clockFace == ClockFace.NextBirthday,
+                                                            onClick = {
+                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                onClockFaceChange(ClockFace.NextBirthday)
+                                                            },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // ─────────────────────────────
+                                        // EDIT BIRTH DATA
+                                        // ─────────────────────────────
+                                        TextButton(
+                                            onClick = onEdit,
+                                            modifier = Modifier.padding(top = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = "Edit birth data",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+
                                         Text(
-                                            text = "+ Add to Home Screen",
-                                            style = MaterialTheme.typography.labelLarge
+                                            text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                            modifier = Modifier.padding(bottom = 6.dp)
                                         )
                                     }
                                 }
                             }
+                        }
 
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            // ─────────────────────────────
-                            // CLOCK FACE SELECTOR (Adaptive 2x2 or 1x4)
-                            // ─────────────────────────────
-                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                val isWide = maxWidth >= 460.dp
-                                if (isWide) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        ClockFace.entries.forEach { face ->
-                                            ClockFaceChip(
-                                                face = face,
-                                                isSelected = face == clockFace,
-                                                onClick = { onClockFaceChange(face) },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            ClockFaceChip(
-                                                face = ClockFace.DecimalYears,
-                                                isSelected = clockFace == ClockFace.DecimalYears,
-                                                onClick = { onClockFaceChange(ClockFace.DecimalYears) },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            ClockFaceChip(
-                                                face = ClockFace.Breakdown,
-                                                isSelected = clockFace == ClockFace.Breakdown,
-                                                onClick = { onClockFaceChange(ClockFace.Breakdown) },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            ClockFaceChip(
-                                                face = ClockFace.BigSeconds,
-                                                isSelected = clockFace == ClockFace.BigSeconds,
-                                                onClick = { onClockFaceChange(ClockFace.BigSeconds) },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            ClockFaceChip(
-                                                face = ClockFace.NextBirthday,
-                                                isSelected = clockFace == ClockFace.NextBirthday,
-                                                onClick = { onClockFaceChange(ClockFace.NextBirthday) },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            // ─────────────────────────────
-                            // EDIT BIRTH DATA
-                            // ─────────────────────────────
-                            TextButton(
-                                onClick = onEdit,
-                                modifier = Modifier.padding(top = 2.dp)
-                            ) {
-                                Text(
-                                    text = "Edit birth data",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(2.dp))
-
-                            Text(
-                                text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        AppTab.COSMIC -> {
+                            CosmicScreen(
+                                birthDateTime = birthDateTime,
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
-                    }
 
-                    AppTab.COSMIC -> {
-                        CosmicScreen(
-                            birthDateTime = birthDateTime,
-                            modifier = Modifier.weight(1f).fillMaxWidth()
-                        )
-                    }
+                        AppTab.LIFE_GRID -> {
+                            LifeGridScreen(
+                                birthDate = birthDate,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
 
-                    AppTab.LIFE_GRID -> {
-                        LifeGridScreen(
-                            birthDate = birthDate,
-                            modifier = Modifier.weight(1f).fillMaxWidth()
-                        )
-                    }
-
-                    AppTab.MILESTONES -> {
-                        MilestonesScreen(
-                            birthDateTime = birthDateTime,
-                            modifier = Modifier.weight(1f).fillMaxWidth()
-                        )
+                        AppTab.MILESTONES -> {
+                            MilestonesScreen(
+                                birthDateTime = birthDateTime,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
             }

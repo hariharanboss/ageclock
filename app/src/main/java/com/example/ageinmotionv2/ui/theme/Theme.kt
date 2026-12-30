@@ -15,33 +15,47 @@ import androidx.core.view.WindowCompat
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFFFFFFFF),
     onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF26262B),
+    onPrimaryContainer = Color(0xFFF5F5F7),
     secondary = Color(0xFFCCCCCC),
     onSecondary = Color(0xFF000000),
+    secondaryContainer = Color(0xFF242429),
+    onSecondaryContainer = Color(0xFFF2F2F7),
     tertiary = Color(0xFFAAAAAA),
     onTertiary = Color(0xFF000000),
     background = Color(0xFF000000),
     onBackground = Color(0xFFFFFFFF),
-    surface = Color(0xFF141414),
+    surface = Color(0xFF111114),
     onSurface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFF222222),
-    onSurfaceVariant = Color(0xFFDDDDDD),
-    outline = Color(0xFF666666)
+    surfaceVariant = Color(0xFF1C1C21),
+    onSurfaceVariant = Color(0xFFD6D6DC),
+    surfaceContainer = Color(0xFF111114),
+    surfaceContainerHigh = Color(0xFF1B1B20),
+    outline = Color(0xFF5A5A64),
+    outlineVariant = Color(0xFF2C2C34)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF000000),
+    primary = Color(0xFF111113),
     onPrimary = Color(0xFFFFFFFF),
-    secondary = Color(0xFF444444),
+    primaryContainer = Color(0xFFE6E5DF),
+    onPrimaryContainer = Color(0xFF111113),
+    secondary = Color(0xFF44444B),
     onSecondary = Color(0xFFFFFFFF),
-    tertiary = Color(0xFF666666),
+    secondaryContainer = Color(0xFFE4E3DD),
+    onSecondaryContainer = Color(0xFF111113),
+    tertiary = Color(0xFF66666E),
     onTertiary = Color(0xFFFFFFFF),
-    background = Color(0xFFFFFFFF),
-    onBackground = Color(0xFF000000),
-    surface = Color(0xFFF7F7F8),
-    onSurface = Color(0xFF000000),
-    surfaceVariant = Color(0xFFEBEBEB),
-    onSurfaceVariant = Color(0xFF222222),
-    outline = Color(0xFF999999)
+    background = Color(0xFFF7F7F5),
+    onBackground = Color(0xFF111113),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111113),
+    surfaceVariant = Color(0xFFEBEAE4),
+    onSurfaceVariant = Color(0xFF2A2A30),
+    surfaceContainer = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFF0EFEA),
+    outline = Color(0xFF8E8E96),
+    outlineVariant = Color(0xFFD2D0C8)
 )
 
 @Composable

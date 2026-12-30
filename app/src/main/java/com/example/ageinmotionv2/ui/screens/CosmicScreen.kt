@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -109,10 +110,9 @@ fun CosmicScreen(
 
     LazyColumn(
         modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)
+            .fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
     ) {
         // ──────────────────────────────────────────────
         // 1. BIOLOGICAL VITALITY ENGINE
@@ -324,14 +324,16 @@ private fun VitalityMetricTile(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        letterSpacing = 0.8.sp,
+                        letterSpacing = 0.6.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f).padding(end = 4.dp)
                 )
 
                 Box(
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -339,7 +341,7 @@ private fun VitalityMetricTile(
                         contentDescription = title,
                         tint = iconColor,
                         modifier = Modifier
-                            .size(18.dp)
+                            .size(17.dp)
                             .scale(iconScale)
                     )
                 }
@@ -347,16 +349,28 @@ private fun VitalityMetricTile(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 18.sp
-                ),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
-            )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val len = value.length
+                val adaptiveFontSize = when {
+                    maxWidth < 130.dp && len >= 12 -> 13.5.sp
+                    len >= 13 -> 14.5.sp
+                    len >= 11 -> 16.sp
+                    maxWidth < 130.dp -> 16.5.sp
+                    else -> 18.sp
+                }
+
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Black,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = adaptiveFontSize
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
 
             Text(
                 text = unit,
@@ -427,16 +441,27 @@ private fun SpaceOdometerRow(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Large km counter
-            Text(
-                text = String.format(Locale.US, "%,.0f km", distanceKm),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Black,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 0.5.sp
-                ),
-                color = MaterialTheme.colorScheme.primary
-            )
+            // Large km counter (adaptive for narrow widths)
+            val kmText = String.format(Locale.US, "%,.0f km", distanceKm)
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val kmFontSize = when {
+                    maxWidth < 260.dp && kmText.length >= 16 -> 16.sp
+                    kmText.length >= 16 -> 18.5.sp
+                    else -> 21.sp
+                }
+                Text(
+                    text = kmText,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Black,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = kmFontSize,
+                        letterSpacing = 0.3.sp
+                    ),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
 
             // Miles conversion
             Text(
