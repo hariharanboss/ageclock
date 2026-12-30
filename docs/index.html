@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#05060a" />
+  <title>AgeClock — Live Age Counter, Cosmic Stats & Home Screen Widget</title>
+  <meta
+    name="description"
+    content="Track your exact age in continuous 20 FPS motion on Android. Decimal years, biological & cosmic vitality, 90-year life grid, milestones, home screen widget, and shareable story cards."
+  />
+  <meta property="og:title" content="AgeClock — Live Life in Motion" />
+  <meta
+    property="og:description"
+    content="20 FPS real-time age counter, live home screen widget, cosmic odometers, 90-year life grid, and milestone tracker for Android."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://hariharanboss.github.io/ageclock/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Fullscreen 3D Depth Starfield & Orbital Canvas -->
+  <canvas id="cosmic-canvas" aria-hidden="true"></canvas>
+
+  <!-- Scroll Progress Hairline -->
+  <div class="scroll-progress-track" aria-hidden="true">
+    <div id="scroll-progress-bar" class="scroll-progress-bar"></div>
+  </div>
+
+  <!-- Floating Glass Navbar -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">AgeClock</span>
+        <span class="version-pill" id="nav-version-pill">v2.4.4</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#journey">3D Showcase</a>
+        <a href="#sandbox">Live Sim</a>
+        <a href="#gallery">Screens</a>
+        <a href="#download">Download</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a
+          href="https://github.com/hariharanboss/ageclock"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-ghost"
+        >
+          GitHub
+        </a>
+        <a href="#download" class="btn btn-primary btn-sm">
+          <span>Get APK</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ═══════════════════════════════════════════════════════
+         HERO SECTION
+    ═══════════════════════════════════════════════════════ -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="pulse-dot"></span>
+            <span>ANDROID 8.0+ · KOTLIN &amp; JETPACK COMPOSE</span>
+          </div>
+
+          <h1 class="hero-title">
+            Watch your life tick in
+            <span class="gradient-text">continuous 3D motion.</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            AgeClock transforms every passing second into a living chronometer — featuring a
+            <strong>20 FPS</strong> decimal age clock, real-time home screen widget, cosmic space
+            odometer, 90-year life grid, and exportable social story cards.
+          </p>
+
+          <div class="hero-ctas">
+            <a
+              id="hero-download-btn"
+              href="https://github.com/hariharanboss/ageclock/releases/download/v2.4.4/AgeClock-v2.4.4.apk"
+              class="btn btn-primary btn-lg"
+            >
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                <path fill="currentColor" d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z" />
+              </svg>
+              <span>Download APK <small id="hero-apk-meta">(v2.4.4 · 14.2 MB)</small></span>
+            </a>
+
+            <a href="#journey" class="btn btn-outline btn-lg">
+              <span>Explore 3D Tour</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-pill">
+              <span class="stat-value mono">20 FPS</span>
+              <span class="stat-label">50ms Live Ticker</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-value mono">4 Faces</span>
+              <span class="stat-label">App &amp; Widget Modes</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-value mono">37+</span>
+              <span class="stat-label">Life Milestones</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-value mono">0 Ads</span>
+              <span class="stat-label">100% On-Device</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero 3D Interactive Holo-Device -->
+        <div class="hero-visual">
+          <div class="hero-3d-wrap" id="hero-tilt-card">
+            <div class="glow-orb orb-cyan"></div>
+            <div class="glow-orb orb-violet"></div>
+
+            <div class="holo-badge badge-top-left">
+              <span class="badge-kicker">SOLAR VOYAGE</span>
+              <span class="badge-val mono" id="hero-solar-km">25,370,703,388 km</span>
+            </div>
+
+            <div class="holo-badge badge-bottom-right">
+              <span class="badge-kicker">MILKY WAY DRIFT</span>
+              <span class="badge-val mono">230.0 km/s</span>
+            </div>
+
+            <div class="device-frame hero-device">
+              <div class="device-notch"></div>
+              <div class="device-screen live-hero-screen">
+                <div class="live-topbar">
+                  <span>AgeClock</span>
+                  <span class="live-tag">LIVE 20 FPS</span>
+                </div>
+                <div class="live-center">
+                  <div class="live-decimal mono" id="hero-live-years">26.995586461</div>
+                  <div class="live-unit">YEARS</div>
+                </div>
+                <div class="live-sub-grid">
+                  <div class="live-sub-card">
+                    <span class="sub-num mono" id="hero-live-days">9,860</span>
+                    <span class="sub-lbl">DAYS</span>
+                  </div>
+                  <div class="live-sub-card">
+                    <span class="sub-num mono" id="hero-live-beats">1.13B</span>
+                    <span class="sub-lbl">HEARTBEATS</span>
+                  </div>
+                </div>
+                <div class="live-footer-note">
+                  Sample preview (Jan 1, 2000) · Drag or scroll
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         STICKY 3D SCROLL NARRATIVE SHOWCASE
+    ═══════════════════════════════════════════════════════ -->
+    <section id="journey" class="scroll-stage-section">
+      <div class="container stage-header">
+        <span class="section-tag">INTERACTIVE 3D SCROLL JOURNEY</span>
+        <h2>Five dimensions of time, orbiting in depth.</h2>
+        <p>Scroll smoothly to rotate the device through every core experience inside AgeClock.</p>
+      </div>
+
+      <div class="container stage-layout">
+        <!-- Left Scrolling Chapters -->
+        <div class="chapters-column">
+          <article class="chapter-card is-active" data-chapter="0">
+            <span class="chapter-num mono">01 / LIVE CHRONOMETER</span>
+            <h3>Four precision clock faces at 20 FPS.</h3>
+            <p>
+              Switch seamlessly between <strong>Decimal Years</strong> (9-decimal real-time counter),
+              calendar-aware <strong>Breakdown</strong>, total elapsed <strong>Big Seconds</strong>,
+              and a live <strong>Next Birthday</strong> countdown.
+            </p>
+            <div class="chapter-chips">
+              <span>50ms Coroutine Loop</span>
+              <span>Adaptive Grid</span>
+              <span>OLED Dark &amp; Light</span>
+            </div>
+          </article>
+
+          <article class="chapter-card" data-chapter="1">
+            <span class="chapter-num mono">02 / HOME SCREEN WIDGET</span>
+            <h3>Always ticking right on your launcher.</h3>
+            <p>
+              Pin any clock face to your Android home screen with one tap. Powered by a screen-aware
+              foreground service (<code>AgeUpdateService</code>) that pauses when your screen sleeps
+              and resumes on wake or reboot.
+            </p>
+            <div class="chapter-chips">
+              <span>OLED Black</span>
+              <span>Frosted Dark</span>
+              <span>Frosted Light</span>
+              <span>Transparent</span>
+            </div>
+          </article>
+
+          <article class="chapter-card" data-chapter="2">
+            <span class="chapter-num mono">03 / COSMIC &amp; VITALITY</span>
+            <h3>Heartbeats, moons, and galactic miles.</h3>
+            <p>
+              Watch real-time estimates for heartbeats, breaths, eye blinks, and hours dreamt,
+              alongside your cumulative distance around the Sun (29.78 km/s), Milky Way drift
+              (230 km/s), birth Moon phase, and age across all 8 planets.
+            </p>
+            <div class="chapter-chips">
+              <span>Synodic Moon Phase</span>
+              <span>8 Planets</span>
+              <span>Animated Pulses</span>
+            </div>
+          </article>
+
+          <article class="chapter-card" data-chapter="3">
+            <span class="chapter-num mono">04 / LIFE IN WEEKS MATRIX</span>
+            <h3>Your entire lifespan on one Canvas.</h3>
+            <p>
+              Visualize every single week across an <strong>80y, 90y, or 100y</strong> horizon,
+              color-coded through 6 life eras. Tap any dot to inspect its exact calendar dates and
+              global week number.
+            </p>
+            <div class="chapter-chips">
+              <span>52 Weeks / Year</span>
+              <span>6 Life Eras</span>
+              <span>Tap Inspection</span>
+            </div>
+          </article>
+
+          <article class="chapter-card" data-chapter="4">
+            <span class="chapter-num mono">05 / MILESTONES &amp; STORIES</span>
+            <h3>Celebrate epochs and share your story.</h3>
+            <p>
+              Unlock 37+ chronological milestones (1 Billion Seconds, 10,000 Days, Full Moons,
+              Silver Birthday) with confetti celebrations, and export crisp
+              <strong>9:16 Story</strong> or <strong>1:1 Square</strong> PNG cards.
+            </p>
+            <div class="chapter-chips">
+              <span>Confetti Particle System</span>
+              <span>4 Card Themes</span>
+              <span>MediaStore Save</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Right Sticky 3D Phone Viewport -->
+        <div class="sticky-viewport">
+          <div class="sticky-stage-inner">
+            <div class="stage-ring stage-ring-outer" aria-hidden="true"></div>
+            <div class="stage-ring stage-ring-inner" aria-hidden="true"></div>
+
+            <div class="phone-3d-rig" id="scroll-phone-rig">
+              <div class="phone-shadow"></div>
+
+              <!-- Floating Depth Telemetry Layer -->
+              <div class="depth-tag depth-tag-a" id="stage-depth-a">
+                <span class="mono" id="stage-tag-a-text">20 FPS · 50ms</span>
+              </div>
+              <div class="depth-tag depth-tag-b" id="stage-depth-b">
+                <span class="mono" id="stage-tag-b-text">9 DECIMALS</span>
+              </div>
+
+              <div class="device-frame stage-device">
+                <div class="device-side-btn btn-vol-up"></div>
+                <div class="device-side-btn btn-vol-dn"></div>
+                <div class="device-side-btn btn-pwr"></div>
+                <div class="device-notch"></div>
+                <div class="device-screen stage-screen">
+                  <img
+                    src="screenshots/clock_decimal.png"
+                    alt="AgeClock Decimal Years live screen"
+                    class="stage-slide is-visible"
+                    data-slide="0"
+                  />
+                  <img
+                    src="screenshots/widget.png"
+                    alt="AgeClock live home screen widget"
+                    class="stage-slide"
+                    data-slide="1"
+                  />
+                  <img
+                    src="screenshots/cosmic.png"
+                    alt="AgeClock Cosmic and Biological Vitality screen"
+                    class="stage-slide"
+                    data-slide="2"
+                  />
+                  <img
+                    src="screenshots/life_grid.png"
+                    alt="AgeClock Life in Weeks grid screen"
+                    class="stage-slide"
+                    data-slide="3"
+                  />
+                  <img
+                    src="screenshots/share_card.png"
+                    alt="AgeClock Share Your Life Story card export"
+                    class="stage-slide"
+                    data-slide="4"
+                  />
+                  <div class="screen-glare" aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chapter Dots Indicator -->
+            <div class="stage-dots" id="stage-dots" aria-label="Showcase steps">
+              <button type="button" class="stage-dot is-active" data-target="0" aria-label="Chapter 1"></button>
+              <button type="button" class="stage-dot" data-target="1" aria-label="Chapter 2"></button>
+              <button type="button" class="stage-dot" data-target="2" aria-label="Chapter 3"></button>
+              <button type="button" class="stage-dot" data-target="3" aria-label="Chapter 4"></button>
+              <button type="button" class="stage-dot" data-target="4" aria-label="Chapter 5"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         INTERACTIVE CLIENT-SIDE SIMULATOR
+    ═══════════════════════════════════════════════════════ -->
+    <section id="sandbox" class="sandbox-section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-tag">LIVE BROWSER SANDBOX</span>
+          <h2>Test your own age clock right here.</h2>
+          <p>
+            Runs 100% locally in your browser using the same calculation logic as the Android app.
+            No data ever leaves your device.
+          </p>
+        </div>
+
+        <div class="sandbox-card tilt-surface">
+          <div class="sandbox-controls">
+            <div class="control-group">
+              <label for="sim-dob">Sample Birth Date</label>
+              <input id="sim-dob" type="date" value="2000-01-01" max="2099-12-31" />
+            </div>
+
+            <div class="control-group">
+              <label>Clock Face</label>
+              <div class="segmented" id="sim-face-tabs" role="tablist">
+                <button type="button" class="seg-btn is-active" data-face="decimal">Decimal Years</button>
+                <button type="button" class="seg-btn" data-face="breakdown">Breakdown</button>
+                <button type="button" class="seg-btn" data-face="seconds">Big Seconds</button>
+                <button type="button" class="seg-btn" data-face="birthday">Next Birthday</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label>Widget Theme</label>
+              <div class="segmented" id="sim-theme-tabs">
+                <button type="button" class="seg-btn is-active" data-wtheme="oled">OLED</button>
+                <button type="button" class="seg-btn" data-wtheme="frosted-dark">Frosted Dark</button>
+                <button type="button" class="seg-btn" data-wtheme="frosted-light">Frosted Light</button>
+                <button type="button" class="seg-btn" data-wtheme="transparent">Transparent</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sandbox-display-wrap">
+            <div class="widget-preview theme-oled" id="sim-widget-box">
+              <div class="widget-preview-sub mono" id="sim-subtitle">AGECLOCK · LIVE PREVIEW</div>
+              <div class="widget-preview-main mono" id="sim-main-readout">26.995586461</div>
+              <div class="widget-preview-meta mono" id="sim-meta-readout">YEARS ON EARTH</div>
+            </div>
+
+            <div class="sandbox-metrics">
+              <div class="mini-metric">
+                <span class="mini-label">HEARTBEATS</span>
+                <span class="mini-val mono" id="sim-beats">1,135,916,800</span>
+              </div>
+              <div class="mini-metric">
+                <span class="mini-label">SOLAR ORBIT</span>
+                <span class="mini-val mono" id="sim-orbit">25.37B km</span>
+              </div>
+              <div class="mini-metric">
+                <span class="mini-label">LIFE WEEKS (90Y)</span>
+                <span class="mini-val mono" id="sim-weeks">1,409 / 4,680</span>
+              </div>
+              <div class="mini-metric">
+                <span class="mini-label">MARS AGE</span>
+                <span class="mini-val mono" id="sim-mars">14.35 yrs</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         3D PERSPECTIVE SCREENSHOT DECK
+    ═══════════════════════════════════════════════════════ -->
+    <section id="gallery" class="gallery-section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-tag">EVERY SCREEN IN THE APP</span>
+          <h2>3D Perspective Screen Deck</h2>
+          <p>Click any card to focus in 3D space, or double-click / press zoom to inspect full-size.</p>
+        </div>
+
+        <div class="deck-controls">
+          <button type="button" class="btn btn-outline btn-sm" id="deck-prev">← Previous</button>
+          <span class="deck-caption mono" id="deck-caption">02 / 10 · Decimal Years</span>
+          <button type="button" class="btn btn-outline btn-sm" id="deck-next">Next →</button>
+        </div>
+
+        <div class="deck-stage" id="deck-stage">
+          <!-- Populated & positioned in 3D by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════
+         DOWNLOAD & VERIFICATION CENTER
+    ═══════════════════════════════════════════════════════ -->
+    <section id="download" class="download-section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-tag">DIRECT DOWNLOAD &amp; RELEASE</span>
+          <h2>Install AgeClock on Android</h2>
+          <p>Signed directly from the repository release build. Zero trackers, zero ads, open source.</p>
+        </div>
+
+        <div class="download-grid">
+          <!-- Main Download Card -->
+          <div class="download-hero-card tilt-surface">
+            <div class="release-header">
+              <div>
+                <span class="release-badge" id="dl-release-tag">LATEST RELEASE · v2.4.4</span>
+                <h3 id="dl-release-title">AgeClock v2.4.4 (Build 12)</h3>
+              </div>
+              <span class="android-chip">Android 8.0+ (API 26)</span>
+            </div>
+
+            <p class="release-desc">
+              Includes all 4 live clock faces, Home Screen Widget with 4 themes, Cosmic &amp;
+              Biological Vitality, 90-Year Life Grid, Milestones with confetti, and 9:16 / 1:1
+              Social Story Card Exporter.
+            </p>
+
+            <div class="dl-cta-row">
+              <a
+                id="dl-primary-btn"
+                href="https://github.com/hariharanboss/ageclock/releases/download/v2.4.4/AgeClock-v2.4.4.apk"
+                class="btn btn-primary btn-lg"
+              >
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                  <path fill="currentColor" d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z" />
+                </svg>
+                <span id="dl-btn-label">Download AgeClock-v2.4.4.apk</span>
+              </a>
+
+              <a
+                id="dl-release-notes-link"
+                href="https://github.com/hariharanboss/ageclock/releases/tag/v2.4.4"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-outline btn-lg"
+              >
+                Release Page ↗
+              </a>
+            </div>
+
+            <div class="dl-specs">
+              <div>
+                <span class="spec-key">FILE</span>
+                <span class="spec-val mono" id="dl-file-name">AgeClock-v2.4.4.apk</span>
+              </div>
+              <div>
+                <span class="spec-key">SIZE</span>
+                <span class="spec-val mono" id="dl-file-size">14.2 MB</span>
+              </div>
+              <div>
+                <span class="spec-key">PACKAGE</span>
+                <span class="spec-val mono">com.example.ageinmotionv2</span>
+              </div>
+              <div>
+                <span class="spec-key">TARGET SDK</span>
+                <span class="spec-val mono">API 37</span>
+              </div>
+            </div>
+
+            <div class="checksum-box">
+              <div class="checksum-head">
+                <span class="spec-key">SHA-256 CHECKSUM</span>
+                <button
+                  type="button"
+                  class="copy-btn mono"
+                  data-copy="b7023b1bc67a01a8e534b5ac30ddcfaa4cc17729f41b59eb6e2fe8e0cb469d32"
+                >
+                  Copy SHA-256
+                </button>
+              </div>
+              <code class="checksum-code mono" id="dl-sha256">b7023b1bc67a01a8e534b5ac30ddcfaa4cc17729f41b59eb6e2fe8e0cb469d32</code>
+            </div>
+          </div>
+
+          <!-- Install Steps & ADB / Source Card -->
+          <div class="install-side-cards">
+            <div class="side-card">
+              <h4>Quick Install Guide</h4>
+              <ol class="install-steps">
+                <li>
+                  <strong>Download the APK</strong>
+                  <span>Tap the download button above on your Android phone.</span>
+                </li>
+                <li>
+                  <strong>Approve Sideload</strong>
+                  <span>Allow your browser or file manager to install apps if prompted.</span>
+                </li>
+                <li>
+                  <strong>Pin Live Widget</strong>
+                  <span>Set your birth date, pick a Widget Appearance, and tap <em>+ Add to Home Screen</em>.</span>
+                </li>
+              </ol>
+            </div>
+
+            <div class="side-card">
+              <div class="checksum-head">
+                <h4>Install via ADB / Build from Source</h4>
+                <button
+                  type="button"
+                  class="copy-btn mono"
+                  data-copy="git clone https://github.com/hariharanboss/ageclock.git && cd ageclock && ./gradlew assembleDebug"
+                >
+                  Copy Command
+                </button>
+              </div>
+              <pre class="cmd-block mono"><code># Install downloaded APK via ADB
+adb install AgeClock-v2.4.4.apk
+
+# Or build debug APK from source
+git clone https://github.com/hariharanboss/ageclock.git
+cd ageclock
+./gradlew testDebugUnitTest assembleDebug</code></pre>
+              <div class="side-links">
+                <a href="https://github.com/hariharanboss/ageclock/releases" target="_blank" rel="noopener noreferrer">All Releases ↗</a>
+                <a href="https://github.com/hariharanboss/ageclock/issues" target="_blank" rel="noopener noreferrer">Report Bug / Feature ↗</a>
+                <a href="https://github.com/hariharanboss/ageclock/actions" target="_blank" rel="noopener noreferrer">CI Builds ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span><strong>AgeClock</strong> · Built with Kotlin &amp; Jetpack Compose</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/hariharanboss/ageclock" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/hariharanboss/ageclock/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/hariharanboss/ageclock/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal for Full Screenshot Inspection -->
+  <div id="lightbox" class="lightbox" hidden aria-modal="true" role="dialog">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close preview">✕</button>
+    <img id="lightbox-img" src="" alt="" />
+    <p id="lightbox-caption" class="mono"></p>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast mono" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
