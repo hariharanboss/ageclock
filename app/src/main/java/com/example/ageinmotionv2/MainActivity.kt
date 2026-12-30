@@ -50,7 +50,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ageinmotionv2.core.AgeCalculator
 import com.example.ageinmotionv2.data.AgePreferences
 import com.example.ageinmotionv2.ui.ClockFace
+import com.example.ageinmotionv2.ui.components.ThemeToggleSwitch
 import com.example.ageinmotionv2.ui.clockfaces.BigSecondsFace
 import com.example.ageinmotionv2.ui.clockfaces.BreakdownFace
 import com.example.ageinmotionv2.ui.clockfaces.CountdownFace
@@ -489,9 +489,9 @@ fun AgeDisplayScreen(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
-                        Switch(
-                            checked = isDarkTheme,
-                            onCheckedChange = { onThemeToggle() }
+                        ThemeToggleSwitch(
+                            isDarkTheme = isDarkTheme,
+                            onToggle = onThemeToggle
                         )
                     }
                 }

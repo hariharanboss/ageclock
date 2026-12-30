@@ -15,8 +15,8 @@ android {
         applicationId = "com.example.ageinmotionv2"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "2.4.6"
+        versionCode = 15
+        versionName = "2.4.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
