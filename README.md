@@ -1,5 +1,6 @@
 # AgeClock
 
+[![Android CI](https://github.com/hariharanboss/ageclock/actions/workflows/android-ci.yml/badge.svg)](https://github.com/hariharanboss/ageclock/actions/workflows/android-ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/hariharanboss/ageclock?label=Release)](https://github.com/hariharanboss/ageclock/releases/latest)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
