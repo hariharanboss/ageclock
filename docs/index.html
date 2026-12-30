@@ -325,8 +325,45 @@
                 <circle class="dial-hub" cx="40" cy="40" r="2.5" />
               </svg>
               <div class="console-dob-field">
-                <label for="sim-dob" class="mono">BIRTH DATE (LOCAL ONLY)</label>
-                <input id="sim-dob" type="date" value="2000-01-01" max="2099-12-31" />
+                <div class="dob-header-row">
+                  <span class="group-lbl mono">BIRTH DATE (LOCAL ONLY)</span>
+                  <label class="cal-picker-btn mono" title="Open calendar picker">
+                    <svg viewBox="0 0 24 24" class="cal-ico" aria-hidden="true">
+                      <path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/>
+                    </svg>
+                    <span>Calendar</span>
+                    <input id="sim-dob" type="date" value="2000-01-01" min="1900-01-01" max="2099-12-31" aria-label="Pick birth date from calendar" />
+                  </label>
+                </div>
+
+                <div class="dob-parts-grid">
+                  <div class="dob-part">
+                    <label for="sim-day" class="mono">DAY</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn" data-step-target="day" data-step-delta="-1" aria-label="Decrease day">−</button>
+                      <input id="sim-day" type="number" inputmode="numeric" min="1" max="31" value="1" class="mono" />
+                      <button type="button" class="step-btn" data-step-target="day" data-step-delta="1" aria-label="Increase day">+</button>
+                    </div>
+                  </div>
+
+                  <div class="dob-part">
+                    <label for="sim-month" class="mono">MONTH</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn" data-step-target="month" data-step-delta="-1" aria-label="Decrease month">−</button>
+                      <input id="sim-month" type="number" inputmode="numeric" min="1" max="12" value="1" class="mono" />
+                      <button type="button" class="step-btn" data-step-target="month" data-step-delta="1" aria-label="Increase month">+</button>
+                    </div>
+                  </div>
+
+                  <div class="dob-part dob-part-year">
+                    <label for="sim-year" class="mono">YEAR</label>
+                    <div class="num-stepper">
+                      <button type="button" class="step-btn" data-step-target="year" data-step-delta="-1" aria-label="Decrease year">−</button>
+                      <input id="sim-year" type="number" inputmode="numeric" min="1900" max="2099" value="2000" class="mono" />
+                      <button type="button" class="step-btn" data-step-target="year" data-step-delta="1" aria-label="Increase year">+</button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 

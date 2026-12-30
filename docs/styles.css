@@ -932,31 +932,148 @@ html[data-theme="dark"] .phone-shadow-ground {
 
 .console-dob-field {
   flex: 1;
+  min-width: 0;
 }
 
-.console-dob-field label,
+.dob-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.dob-header-row .group-lbl {
+  margin-bottom: 0;
+}
+
+.cal-picker-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.24rem 0.55rem;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-mid);
+  font-size: 0.68rem;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.cal-picker-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.cal-ico {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.cal-picker-btn input[type="date"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.dob-parts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr;
+  gap: 0.5rem;
+}
+
+.dob-part label {
+  display: block;
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-low);
+  margin-bottom: 0.25rem;
+}
+
+.num-stepper {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.num-stepper:focus-within {
+  border-color: var(--ink);
+}
+
+.step-btn {
+  width: 28px;
+  height: 38px;
+  border: none;
+  background: transparent;
+  color: var(--ink-mid);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.step-btn:hover {
+  background: var(--surface-inset);
+  color: var(--ink);
+}
+
+.step-btn:active {
+  background: var(--line);
+}
+
+.num-stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0 2px;
+  -moz-appearance: textfield;
+}
+
+.num-stepper input[type="number"]::-webkit-outer-spin-button,
+.num-stepper input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.num-stepper input[type="number"]:focus {
+  outline: none;
+}
+
+@keyframes readoutPulse {
+  0% { transform: scale(0.97); opacity: 0.65; }
+  50% { transform: scale(1.015); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.w-main.is-updated,
+.r-val.is-updated {
+  animation: readoutPulse 0.28s var(--ease);
+}
+
 .group-lbl {
   display: block;
   font-size: 0.68rem;
   letter-spacing: 0.08em;
   color: var(--ink-low);
   margin-bottom: 0.42rem;
-}
-
-.console-dob-field input[type="date"] {
-  width: 100%;
-  padding: 0.68rem 0.85rem;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: 0.9rem;
-  color-scheme: light;
-}
-
-html[data-theme="dark"] .console-dob-field input[type="date"] {
-  color-scheme: dark;
 }
 
 .pill-group {
@@ -1602,6 +1719,20 @@ html[data-theme="dark"] .console-dob-field input[type="date"] {
   .dl-table {
     grid-template-columns: 1fr;
     gap: 0.75rem;
+  }
+
+  .step-btn {
+    width: 24px;
+  }
+
+  .console-dial-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .analog-dial {
+    width: 56px;
+    height: 56px;
   }
 
   .strip-item {

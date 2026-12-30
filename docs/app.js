@@ -315,6 +315,9 @@
   });
 
   const dobInput = document.getElementById("sim-dob");
+  const dayInput = document.getElementById("sim-day");
+  const monthInput = document.getElementById("sim-month");
+  const yearInput = document.getElementById("sim-year");
   const simWidgetBox = document.getElementById("sim-widget-box");
   const simSub = document.getElementById("sim-subtitle");
   const simMain = document.getElementById("sim-main-readout");
@@ -324,12 +327,102 @@
   const simWeeks = document.getElementById("sim-weeks");
   const simMars = document.getElementById("sim-mars");
   let simFace = "decimal";
+  let simState = { year: 2000, month: 1, day: 1 };
+
+  function daysInMonth(year, month) {
+    return new Date(year, month, 0).getDate();
+  }
+
+  function flashUpdatedReadouts() {
+    [simMain, simBeats, simOrbit, simWeeks, simMars].forEach((el) => {
+      if (!el) return;
+      el.classList.remove("is-updated");
+      void el.offsetWidth;
+      el.classList.add("is-updated");
+    });
+  }
+
+  function syncDobInputs(source) {
+    const maxD = daysInMonth(simState.year, simState.month);
+    if (simState.day > maxD) simState.day = maxD;
+    if (simState.day < 1) simState.day = 1;
+
+    if (source !== "day" && dayInput) dayInput.value = String(simState.day);
+    if (source !== "month" && monthInput) monthInput.value = String(simState.month);
+    if (source !== "year" && yearInput) yearInput.value = String(simState.year);
+    if (source !== "calendar" && dobInput) {
+      dobInput.value = `${String(simState.year).padStart(4, "0")}-${p2(simState.month)}-${p2(simState.day)}`;
+    }
+    tickClocks();
+    flashUpdatedReadouts();
+  }
+
+  dayInput?.addEventListener("input", () => {
+    const v = parseInt(dayInput.value, 10);
+    if (!Number.isNaN(v) && v >= 1 && v <= 31) {
+      simState.day = Math.min(v, daysInMonth(simState.year, simState.month));
+      syncDobInputs("day");
+    }
+  });
+  dayInput?.addEventListener("blur", () => syncDobInputs("blur"));
+
+  monthInput?.addEventListener("input", () => {
+    const v = parseInt(monthInput.value, 10);
+    if (!Number.isNaN(v) && v >= 1 && v <= 12) {
+      simState.month = v;
+      syncDobInputs("month");
+    }
+  });
+  monthInput?.addEventListener("blur", () => syncDobInputs("blur"));
+
+  yearInput?.addEventListener("input", () => {
+    const raw = yearInput.value.trim();
+    const v = parseInt(raw, 10);
+    if (raw.length === 4 && !Number.isNaN(v) && v >= 1900 && v <= 2099) {
+      simState.year = v;
+      syncDobInputs("year");
+    }
+  });
+  yearInput?.addEventListener("blur", () => {
+    const v = parseInt(yearInput.value, 10);
+    if (!Number.isNaN(v)) {
+      simState.year = Math.max(1900, Math.min(2099, v));
+    }
+    syncDobInputs("blur");
+  });
+
+  dobInput?.addEventListener("change", () => {
+    if (!dobInput.value) return;
+    const parts = dobInput.value.split("-").map(Number);
+    if (parts.length === 3 && !parts.some(Number.isNaN) && parts[0] >= 1900) {
+      simState = { year: parts[0], month: parts[1], day: parts[2] };
+      syncDobInputs("calendar");
+    }
+  });
+
+  document.querySelectorAll("[data-step-target]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.stepTarget;
+      const delta = Number(btn.dataset.stepDelta || 0);
+      if (target === "day") {
+        const maxD = daysInMonth(simState.year, simState.month);
+        simState.day = ((simState.day - 1 + delta + maxD) % maxD) + 1;
+      } else if (target === "month") {
+        simState.month = ((simState.month - 1 + delta + 12) % 12) + 1;
+      } else if (target === "year") {
+        simState.year = Math.max(1900, Math.min(2099, simState.year + delta));
+      }
+      syncDobInputs("stepper");
+    });
+  });
 
   document.querySelectorAll("#sim-face-tabs .pill-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#sim-face-tabs .pill-btn").forEach((b) => b.classList.remove("is-on"));
       btn.classList.add("is-on");
       simFace = btn.dataset.face;
+      tickClocks();
+      flashUpdatedReadouts();
     });
   });
 
@@ -443,13 +536,8 @@
     if (heroMainEl) heroMainEl.textContent = hf.main;
     if (heroUnitEl) heroUnitEl.textContent = hf.meta;
 
-    let simBirth = sampleDate;
-    if (dobInput && dobInput.value) {
-      const parts = dobInput.value.split("-").map(Number);
-      if (parts.length === 3 && !parts.some(Number.isNaN)) {
-        simBirth = new Date(parts[0], parts[1] - 1, parts[2]);
-      }
-    }
+    const simBirth = new Date(simState.year, simState.month - 1, simState.day);
+    simBirth.setFullYear(simState.year);
     const sm = computeAge(simBirth, now);
     const sf = formatFace(sm, simFace);
     if (simSub) simSub.textContent = sf.sub;
