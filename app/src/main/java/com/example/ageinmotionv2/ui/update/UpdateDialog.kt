@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,17 +80,40 @@ fun UpdateDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (release.releaseNotes.isNotBlank()) {
+                    val headingColor = MaterialTheme.colorScheme.primary
+                    val emphasisColor = MaterialTheme.colorScheme.onSurface
+                    val codeColor = MaterialTheme.colorScheme.onSurface
+                    val codeBg = MaterialTheme.colorScheme.surfaceContainerHigh
+                    val formattedNotes = remember(
+                        release.releaseNotes,
+                        headingColor,
+                        emphasisColor,
+                        codeColor,
+                        codeBg
+                    ) {
+                        formatReleaseNotes(
+                            markdown = release.releaseNotes,
+                            headingColor = headingColor,
+                            emphasisColor = emphasisColor,
+                            codeColor = codeColor,
+                            codeBackground = codeBg
+                        )
+                    }
+
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 180.dp)
+                            .heightIn(max = 200.dp)
                     ) {
                         Text(
-                            text = release.releaseNotes,
-                            style = MaterialTheme.typography.bodySmall,
+                            text = formattedNotes,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.5.sp,
+                                lineHeight = 19.sp
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .padding(12.dp)

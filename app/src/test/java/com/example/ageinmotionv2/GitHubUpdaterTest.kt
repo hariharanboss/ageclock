@@ -1,5 +1,9 @@
 package com.example.ageinmotionv2
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.example.ageinmotionv2.ui.update.formatReleaseNotes
 import com.example.ageinmotionv2.update.GitHubUpdater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -105,5 +109,36 @@ class GitHubUpdaterTest {
             }
         """.trimIndent()
         assertNull(GitHubUpdater.parseLatestReleaseJson(noApkJson))
+    }
+
+    @Test
+    fun formatReleaseNotes_stripsMarkdownMarkersAndAppliesBoldAndCodeSpans() {
+        val raw = """
+            ## What's New in AgeClock v2.4.9
+
+            - **Clean Release Notes:** Styled inline *updates* and `Check for updates`.
+            - View [GitHub](https://github.com/hariharanboss/ageclock)
+        """.trimIndent()
+
+        val formatted = formatReleaseNotes(
+            markdown = raw,
+            headingColor = Color.White,
+            emphasisColor = Color.White,
+            codeColor = Color.LightGray,
+            codeBackground = Color.DarkGray
+        )
+        val rendered = formatted.text
+
+        assertFalse(rendered.contains("**"))
+        assertFalse(rendered.contains("##"))
+        assertFalse(rendered.contains("`"))
+        assertFalse(rendered.contains("https://"))
+        assertTrue(rendered.contains("What's New in AgeClock v2.4.9"))
+        assertTrue(rendered.contains("• Clean Release Notes:"))
+        assertTrue(rendered.contains("Check for updates"))
+        assertTrue(rendered.contains("View GitHub"))
+
+        assertTrue(formatted.spanStyles.any { it.item.fontWeight == FontWeight.SemiBold })
+        assertTrue(formatted.spanStyles.any { it.item.fontFamily == FontFamily.Monospace })
     }
 }

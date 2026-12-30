@@ -162,7 +162,7 @@ object GitHubUpdater {
                 )
             }
 
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             val release = parseLatestReleaseJson(body)
                 ?: return@withContext UpdateCheckResult.Error("No release APK found.")
 
