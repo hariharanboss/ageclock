@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AgeClock</string>
+    <string name="widget_description">Live age counter</string>
+</resources>
