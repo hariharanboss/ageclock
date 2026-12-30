@@ -2,211 +2,160 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ────────────────────────────────────────────────────────────
-  // 1. HOROLOGICAL DIAL & ESCAPEMENT CANVAS (SCROLL + REAL TIME)
+  // 1. ENTRANCE & SCROLL REVEAL ANIMATIONS
   // ────────────────────────────────────────────────────────────
-  const dialCanvas = document.getElementById("dial-canvas");
-  const ctx = dialCanvas.getContext("2d");
+  const scrollFill = document.getElementById("scroll-fill");
 
-  let vw = 0;
-  let vh = 0;
-  let scrollTarget = window.scrollY || 0;
-  let scrollSmooth = scrollTarget;
-  let pointerX = 0;
-  let pointerY = 0;
-
-  function resizeDial() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    vw = window.innerWidth;
-    vh = window.innerHeight;
-    dialCanvas.width = Math.floor(vw * dpr);
-    dialCanvas.height = Math.floor(vh * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  resizeDial();
-  window.addEventListener("resize", resizeDial);
-
-  function drawHorologyDial() {
-    scrollSmooth += (scrollTarget - scrollSmooth) * 0.085;
-    ctx.clearRect(0, 0, vw, vh);
-
-    const cx = vw * 0.72 + pointerX * 14;
-    const cy = vh * 0.48 - scrollSmooth * 0.06 + pointerY * 10;
-    const baseR = Math.min(vw, vh) * 0.56;
-    const now = performance.now();
-    const sweepAngle = reducedMotion ? 0 : (now * 0.00012 + scrollSmooth * 0.0005);
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(sweepAngle);
-
-    // Outer hairline ring
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(0, 0, baseR, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // 60 watchmaker tick marks
-    for (let i = 0; i < 60; i++) {
-      const a = (i / 60) * Math.PI * 2;
-      const isMajor = i % 5 === 0;
-      const rIn = baseR - (isMajor ? 14 : 6);
-      const rOut = baseR;
-      ctx.strokeStyle = isMajor ? "rgba(255, 255, 255, 0.1)" : "rgba(255, 255, 255, 0.04)";
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
-      ctx.lineTo(Math.cos(a) * rOut, Math.sin(a) * rOut);
-      ctx.stroke();
-    }
-
-    // Inner chronometer ring
-    ctx.strokeStyle = "rgba(255, 77, 0, 0.08)";
-    ctx.beginPath();
-    ctx.arc(0, 0, baseR * 0.68, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.restore();
-    requestAnimationFrame(drawHorologyDial);
-  }
-  requestAnimationFrame(drawHorologyDial);
-
-  // ────────────────────────────────────────────────────────────
-  // 2. REVEAL ANIMATIONS & PROGRESS LINE
-  // ────────────────────────────────────────────────────────────
-  const progressFill = document.getElementById("progress-fill");
-
-  function onScroll() {
-    scrollTarget = window.scrollY || 0;
+  function updateScrollBar() {
+    const sy = window.scrollY || 0;
     const max = document.documentElement.scrollHeight - window.innerHeight;
-    const pct = max > 0 ? Math.min(100, (scrollTarget / max) * 100) : 0;
-    if (progressFill) progressFill.style.width = `${pct.toFixed(2)}%`;
+    const pct = max > 0 ? Math.min(100, (sy / max) * 100) : 0;
+    if (scrollFill) scrollFill.style.width = `${pct.toFixed(2)}%`;
   }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  window.addEventListener("scroll", updateScrollBar, { passive: true });
+  updateScrollBar();
 
-  const revealEls = document.querySelectorAll(".reveal-up, .reveal-scale");
+  // Trigger hero masked lines immediately on first paint
+  requestAnimationFrame(() => {
+    document.querySelectorAll(".hero .line-inner, .hero .anim-line").forEach((el) => {
+      el.classList.add("is-visible");
+    });
+  });
+
+  const reveals = document.querySelectorAll(".reveal");
   if (!reducedMotion && "IntersectionObserver" in window) {
-    const revObserver = new IntersectionObserver(
+    const io = new IntersectionObserver(
       (entries, obs) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-revealed");
+            entry.target.classList.add("is-visible");
             obs.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.14 }
+      { threshold: 0.12 }
     );
-    revealEls.forEach((el) => revObserver.observe(el));
+    reveals.forEach((el) => io.observe(el));
   } else {
-    revealEls.forEach((el) => el.classList.add("is-revealed"));
+    reveals.forEach((el) => el.classList.add("is-visible"));
   }
 
   // ────────────────────────────────────────────────────────────
-  // 3. SPRING-DAMPED 3D RIG PHYSICS (HERO + SCROLL STAGE)
+  // 2. SECOND-ORDER SPRING PHYSICS FOR 3D HARDWARE RIGS
   // ────────────────────────────────────────────────────────────
   const heroRig = document.getElementById("hero-rig");
-  const heroSpec = document.getElementById("hero-specular");
-  const stageSection = document.getElementById("showcase");
-  const stageRig = document.getElementById("stage-rig");
-  const stageSpec = document.getElementById("stage-specular");
+  const heroRim = document.getElementById("hero-rim");
+  const studioBand = document.getElementById("showcase");
+  const studioRig = document.getElementById("studio-rig");
+  const studioRim = document.getElementById("studio-rim");
 
-  const chapters = Array.from(document.querySelectorAll(".chapter"));
-  const slides = Array.from(document.querySelectorAll(".stage-img"));
-  const railIndicator = document.getElementById("rail-indicator");
-  const stepIndexEl = document.getElementById("stage-step-index");
-  const stepNameEl = document.getElementById("stage-step-name");
-
-  const stepMeta = [
-    { name: "Clock Faces", rx: 5, ry: -14, rz: -1.5, sc: 1.0 },
-    { name: "Home Screen Widget", rx: -3, ry: 14, rz: 1.5, sc: 1.02 },
-    { name: "Cosmic & Vitality", rx: 6, ry: -10, rz: -1, sc: 1.01 },
-    { name: "Life in Weeks", rx: 3, ry: 13, rz: 1, sc: 1.02 },
-    { name: "Milestones & Stories", rx: 0, ry: 0, rz: 0, sc: 1.04 }
-  ];
-
-  let activeStep = 0;
-  let heroState = { rx: 4, ry: -10 };
-  let stageState = { rx: 5, ry: -14, rz: -1.5, sc: 1 };
+  let mx = 0;
+  let my = 0;
 
   window.addEventListener("pointermove", (e) => {
-    pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
-    pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
+    mx = (e.clientX / window.innerWidth - 0.5) * 2;
+    my = (e.clientY / window.innerHeight - 0.5) * 2;
   });
 
-  function setStep(idx) {
-    if (idx === activeStep && slides[idx]?.classList.contains("is-active")) return;
-    activeStep = idx;
-    chapters.forEach((c, i) => c.classList.toggle("is-active", i === idx));
-    slides.forEach((s, i) => s.classList.toggle("is-active", i === idx));
-
-    if (railIndicator) {
-      railIndicator.style.transform = `translateY(${idx * 72}px)`;
-    }
-    if (stepIndexEl) stepIndexEl.textContent = `0${idx + 1} / 05`;
-    if (stepNameEl) stepNameEl.textContent = stepMeta[idx].name;
+  function createSpring(init) {
+    return { val: init, vel: 0 };
   }
 
-  function lerp(a, b, t) {
-    return a + (b - a) * t;
+  function stepSpring(s, target, stiffness = 0.085, damping = 0.78) {
+    const force = (target - s.val) * stiffness;
+    s.vel = (s.vel + force) * damping;
+    s.val += s.vel;
+    return s.val;
   }
 
-  function animate3DRigs() {
+  const heroSpr = {
+    rx: createSpring(5),
+    ry: createSpring(-11),
+    ty: createSpring(0)
+  };
+
+  const studioKeyframes = [
+    { rx: 5, ry: -14, rz: -1.5, sc: 1.0 },
+    { rx: -4, ry: 15, rz: 1.5, sc: 1.02 },
+    { rx: 6, ry: -10, rz: -1, sc: 1.01 },
+    { rx: 3, ry: 13, rz: 1, sc: 1.02 },
+    { rx: 0, ry: 0, rz: 0, sc: 1.04 }
+  ];
+
+  const studioSpr = {
+    rx: createSpring(5),
+    ry: createSpring(-14),
+    rz: createSpring(-1.5),
+    sc: createSpring(1.0)
+  };
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  function tickPhysics() {
     if (!reducedMotion) {
-      // Hero subtle spring tilt
+      // Hero rig reacts to pointer + gentle scroll lift
       if (heroRig) {
-        const targetHeroRx = 4 - pointerY * 5;
-        const targetHeroRy = -10 + pointerX * 8;
-        heroState.rx += (targetHeroRx - heroState.rx) * 0.1;
-        heroState.ry += (targetHeroRy - heroState.ry) * 0.1;
-        heroRig.style.transform = `rotateX(${heroState.rx.toFixed(2)}deg) rotateY(${heroState.ry.toFixed(2)}deg)`;
-        if (heroSpec) {
-          const shift = 115 + heroState.ry * 2;
-          heroSpec.style.background = `linear-gradient(${shift.toFixed(0)}deg, rgba(255,255,255,0.11) 0%, transparent 34%, transparent 72%, rgba(255,255,255,0.04) 100%)`;
+        const scrollShift = Math.min(window.scrollY / 600, 1);
+        const rx = stepSpring(heroSpr.rx, 5 - my * 4.5 + scrollShift * 5);
+        const ry = stepSpring(heroSpr.ry, -11 + mx * 7.5);
+        const ty = stepSpring(heroSpr.ty, scrollShift * -24);
+        heroRig.style.transform = `translateY(${ty.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        if (heroRim) {
+          heroRim.style.background = `linear-gradient(${(120 + ry * 2.2).toFixed(0)}deg, rgba(255,255,255,0.1) 0%, transparent 32%)`;
         }
       }
 
-      // Sticky Scroll Stage spring interpolation
-      if (stageSection && stageRig && window.innerWidth > 960) {
-        const rect = stageSection.getBoundingClientRect();
-        const total = Math.max(stageSection.offsetHeight - window.innerHeight, 1);
+      // Studio 3D walkthrough rig
+      if (studioBand && studioRig && window.innerWidth > 960) {
+        const rect = studioBand.getBoundingClientRect();
+        const total = Math.max(studioBand.offsetHeight - window.innerHeight, 1);
         const p = Math.min(Math.max(-rect.top / total, 0), 1);
 
-        const maxIdx = stepMeta.length - 1;
+        const maxIdx = studioKeyframes.length - 1;
         const scaled = p * maxIdx;
         const i0 = Math.min(Math.floor(scaled), maxIdx);
         const i1 = Math.min(i0 + 1, maxIdx);
         const t = scaled - i0;
         const ease = t * t * (3 - 2 * t);
 
-        const m0 = stepMeta[i0];
-        const m1 = stepMeta[i1];
+        const k0 = studioKeyframes[i0];
+        const k1 = studioKeyframes[i1];
 
-        const tgtRx = lerp(m0.rx, m1.rx, ease) - pointerY * 3.5;
-        const tgtRy = lerp(m0.ry, m1.ry, ease) + pointerX * 5.5;
-        const tgtRz = lerp(m0.rz, m1.rz, ease);
-        const tgtSc = lerp(m0.sc, m1.sc, ease);
+        const rx = stepSpring(studioSpr.rx, lerp(k0.rx, k1.rx, ease) - my * 3.5);
+        const ry = stepSpring(studioSpr.ry, lerp(k0.ry, k1.ry, ease) + mx * 5.5);
+        const rz = stepSpring(studioSpr.rz, lerp(k0.rz, k1.rz, ease));
+        const sc = stepSpring(studioSpr.sc, lerp(k0.sc, k1.sc, ease));
 
-        stageState.rx += (tgtRx - stageState.rx) * 0.1;
-        stageState.ry += (tgtRy - stageState.ry) * 0.1;
-        stageState.rz += (tgtRz - stageState.rz) * 0.1;
-        stageState.sc += (tgtSc - stageState.sc) * 0.1;
-
-        stageRig.style.transform = `rotateX(${stageState.rx.toFixed(2)}deg) rotateY(${stageState.ry.toFixed(2)}deg) rotateZ(${stageState.rz.toFixed(2)}deg) scale(${stageState.sc.toFixed(3)})`;
-        if (stageSpec) {
-          const sShift = 120 + stageState.ry * 2.2;
-          stageSpec.style.background = `linear-gradient(${sShift.toFixed(0)}deg, rgba(255,255,255,0.11) 0%, transparent 32%, transparent 72%, rgba(255,255,255,0.04) 100%)`;
+        studioRig.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+        if (studioRim) {
+          studioRim.style.background = `linear-gradient(${(120 + ry * 2.4).toFixed(0)}deg, rgba(255,255,255,0.1) 0%, transparent 34%)`;
         }
-      } else if (stageRig) {
-        stageRig.style.transform = "none";
+      } else if (studioRig) {
+        studioRig.style.transform = "none";
       }
     }
-    requestAnimationFrame(animate3DRigs);
+    requestAnimationFrame(tickPhysics);
   }
-  requestAnimationFrame(animate3DRigs);
+  requestAnimationFrame(tickPhysics);
 
-  const chapterObserver = new IntersectionObserver(
+  // Studio step observer
+  const steps = Array.from(document.querySelectorAll(".studio-step"));
+  const slides = Array.from(document.querySelectorAll(".studio-slide"));
+  const dots = Array.from(document.querySelectorAll(".s-dot"));
+  let activeStep = 0;
+  let ignoreObserverUntil = 0;
+
+  function setStep(idx) {
+    if (idx === activeStep && slides[idx]?.classList.contains("is-active")) return;
+    activeStep = idx;
+    steps.forEach((s, i) => s.classList.toggle("is-active", i === idx));
+    slides.forEach((sl, i) => sl.classList.toggle("is-active", i === idx));
+    dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
+  }
+
+  const stepObs = new IntersectionObserver(
     (entries) => {
+      if (performance.now() < ignoreObserverUntil) return;
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           setStep(Number(entry.target.dataset.step || 0));
@@ -215,12 +164,39 @@
     },
     { threshold: 0.5, rootMargin: "-10% 0px -15% 0px" }
   );
-  chapters.forEach((ch) => chapterObserver.observe(ch));
-  chapters.forEach((ch, idx) => ch.addEventListener("click", () => setStep(idx)));
+  steps.forEach((s) => stepObs.observe(s));
+  steps.forEach((s, idx) => s.addEventListener("click", () => setStep(idx)));
+  dots.forEach((d, idx) => {
+    d.addEventListener("click", () => {
+      ignoreObserverUntil = performance.now() + 650;
+      setStep(idx);
+      steps[idx]?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  });
 
   // ────────────────────────────────────────────────────────────
-  // 4. REAL-TIME 20 FPS CHRONOMETER ENGINE (HERO + SANDBOX)
+  // 3. ANALOG DIAL TICKS & 20 FPS CHRONOMETER MATH
   // ────────────────────────────────────────────────────────────
+  const dialTicksGroup = document.getElementById("dial-ticks");
+  const dialHand = document.getElementById("dial-hand");
+  if (dialTicksGroup) {
+    const ns = "http://www.w3.org/2000/svg";
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      const major = i % 5 === 0;
+      const r1 = major ? 31 : 33.5;
+      const r2 = 36;
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", (40 + Math.cos(a) * r1).toFixed(2));
+      line.setAttribute("y1", (40 + Math.sin(a) * r1).toFixed(2));
+      line.setAttribute("x2", (40 + Math.cos(a) * r2).toFixed(2));
+      line.setAttribute("y2", (40 + Math.sin(a) * r2).toFixed(2));
+      line.setAttribute("stroke", major ? "#57575f" : "#c5c2b8");
+      line.setAttribute("stroke-width", major ? "1.3" : "0.8");
+      dialTicksGroup.appendChild(line);
+    }
+  }
+
   const heroMainEl = document.getElementById("hero-live-main");
   const heroSubEl = document.getElementById("hero-face-sub");
   const heroUnitEl = document.getElementById("hero-face-unit");
@@ -228,11 +204,11 @@
 
   document.querySelectorAll("[data-hero-face]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-hero-face]").forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
+      document.querySelectorAll("[data-hero-face]").forEach((b) => b.classList.remove("is-on"));
+      btn.classList.add("is-on");
       heroFace = btn.dataset.heroFace;
       if (heroMainEl) {
-        heroMainEl.classList.toggle("is-compact", heroFace === "breakdown" || heroFace === "birthday");
+        heroMainEl.classList.toggle("is-compact", heroFace !== "decimal");
       }
     });
   });
@@ -248,20 +224,20 @@
   const simMars = document.getElementById("sim-mars");
   let simFace = "decimal";
 
-  document.querySelectorAll("#sim-face-tabs .tab-btn").forEach((btn) => {
+  document.querySelectorAll("#sim-face-tabs .pill-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("#sim-face-tabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
+      document.querySelectorAll("#sim-face-tabs .pill-btn").forEach((b) => b.classList.remove("is-on"));
+      btn.classList.add("is-on");
       simFace = btn.dataset.face;
     });
   });
 
-  document.querySelectorAll("#sim-theme-tabs .tab-btn").forEach((btn) => {
+  document.querySelectorAll("#sim-theme-tabs .pill-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("#sim-theme-tabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
+      document.querySelectorAll("#sim-theme-tabs .pill-btn").forEach((b) => b.classList.remove("is-on"));
+      btn.classList.add("is-on");
       if (simWidgetBox) {
-        simWidgetBox.className = `widget-shell theme-${btn.dataset.wtheme}`;
+        simWidgetBox.className = `widget-card theme-${btn.dataset.wtheme}`;
       }
     });
   });
@@ -329,11 +305,7 @@
 
   function formatFace(m, face) {
     if (face === "decimal") {
-      return {
-        sub: "DECIMAL YEARS · 20 FPS",
-        main: m.decimalYears.toFixed(9),
-        meta: "YEARS ON EARTH"
-      };
+      return { sub: "DECIMAL YEARS · 20 FPS", main: m.decimalYears.toFixed(9), meta: "YEARS ON EARTH" };
     }
     if (face === "breakdown") {
       return {
@@ -356,8 +328,15 @@
     };
   }
 
-  function tick() {
+  function tickClocks() {
     const now = new Date();
+
+    // Smooth analog second hand
+    if (dialHand) {
+      const secAngle = (now.getSeconds() + now.getMilliseconds() / 1000) * 6;
+      dialHand.setAttribute("transform", `rotate(${secAngle.toFixed(2)} 40 40)`);
+    }
+
     const hm = computeAge(sampleDate, now);
     const hf = formatFace(hm, heroFace);
     if (heroSubEl) heroSubEl.textContent = hf.sub;
@@ -386,35 +365,32 @@
     if (simMars) simMars.textContent = `${(sm.decimalYears / 1.8808476).toFixed(2)} yrs`;
   }
 
-  tick();
-  setInterval(tick, 50);
+  tickClocks();
+  setInterval(tickClocks, 50);
 
   // ────────────────────────────────────────────────────────────
-  // 5. 3D PERSPECTIVE SCREENSHOT DECK & LIGHTBOX
+  // 4. DRAGGABLE SCREEN FILMSTRIP & LIGHTBOX
   // ────────────────────────────────────────────────────────────
-  const deckData = [
-    { src: "screenshots/setup.png", title: "Setup & Birth Date Picker" },
-    { src: "screenshots/clock_decimal.png", title: "Decimal Years (9-Decimal Precision)" },
-    { src: "screenshots/clock_breakdown.png", title: "Calendar Age Breakdown" },
-    { src: "screenshots/clock_seconds.png", title: "Big Seconds (20 FPS)" },
-    { src: "screenshots/clock_birthday.png", title: "Next Birthday Countdown" },
-    { src: "screenshots/widget.png", title: "Live Home Screen Widget" },
-    { src: "screenshots/cosmic.png", title: "Cosmic & Biological Vitality" },
-    { src: "screenshots/life_grid.png", title: "90-Year Life in Weeks Grid" },
-    { src: "screenshots/milestones.png", title: "Chronological Life Milestones" },
-    { src: "screenshots/share_card.png", title: "Shareable Story Cards" }
+  const screenItems = [
+    { src: "screenshots/setup.png", title: "01 · Setup" },
+    { src: "screenshots/clock_decimal.png", title: "02 · Decimal Years" },
+    { src: "screenshots/clock_breakdown.png", title: "03 · Breakdown" },
+    { src: "screenshots/clock_seconds.png", title: "04 · Big Seconds" },
+    { src: "screenshots/clock_birthday.png", title: "05 · Next Birthday" },
+    { src: "screenshots/widget.png", title: "06 · Home Widget" },
+    { src: "screenshots/cosmic.png", title: "07 · Cosmic & Vitality" },
+    { src: "screenshots/life_grid.png", title: "08 · Life in Weeks" },
+    { src: "screenshots/milestones.png", title: "09 · Milestones" },
+    { src: "screenshots/share_card.png", title: "10 · Story Export" }
   ];
 
-  const deckStage = document.getElementById("deck-stage");
-  const deckCaption = document.getElementById("deck-caption");
-  const deckPrev = document.getElementById("deck-prev");
-  const deckNext = document.getElementById("deck-next");
+  const track = document.getElementById("filmstrip-track");
+  const prevBtn = document.getElementById("strip-prev");
+  const nextBtn = document.getElementById("strip-next");
   const lightbox = document.getElementById("lightbox");
   const lightboxImg = document.getElementById("lightbox-img");
   const lightboxCap = document.getElementById("lightbox-caption");
   const lightboxClose = document.getElementById("lightbox-close");
-
-  let deckIdx = 1;
 
   function openLightbox(item) {
     if (!lightbox || !lightboxImg || !lightboxCap) return;
@@ -436,70 +412,70 @@
     if (e.key === "Escape") closeLightbox();
   });
 
-  if (deckStage) {
-    const cards = deckData.map((item, i) => {
-      const card = document.createElement("div");
-      card.className = "deck-card";
+  if (track) {
+    let isDown = false;
+    let dragged = false;
+    let startX = 0;
+    let scrollStart = 0;
+
+    screenItems.forEach((item) => {
+      const fig = document.createElement("figure");
+      fig.className = "strip-item";
+
+      const frame = document.createElement("div");
+      frame.className = "strip-frame";
+
       const img = document.createElement("img");
       img.src = item.src;
       img.alt = item.title;
       img.loading = "lazy";
-      card.appendChild(img);
+      frame.appendChild(img);
 
-      card.addEventListener("click", () => {
-        if (deckIdx === i) openLightbox(item);
-        else {
-          deckIdx = i;
-          renderDeck();
-        }
+      const cap = document.createElement("figcaption");
+      cap.className = "strip-cap mono";
+      cap.textContent = item.title;
+
+      fig.appendChild(frame);
+      fig.appendChild(cap);
+
+      fig.addEventListener("click", () => {
+        if (!dragged) openLightbox(item);
       });
 
-      deckStage.appendChild(card);
-      return card;
+      track.appendChild(fig);
     });
 
-    function renderDeck() {
-      const stepX = window.innerWidth < 680 ? 115 : 168;
-      cards.forEach((card, i) => {
-        const offset = i - deckIdx;
-        const abs = Math.abs(offset);
-        const clamped = Math.max(-3, Math.min(3, offset));
-        const tx = clamped * stepX;
-        const tz = -abs * 130;
-        const ry = clamped * -18;
-        const sc = Math.max(0.64, 1 - abs * 0.12);
-        const op = abs > 3 ? 0 : Math.max(0.24, 1 - abs * 0.24);
-
-        card.style.transform = `translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(${sc})`;
-        card.style.opacity = String(op);
-        card.style.zIndex = String(20 - abs);
-        card.style.pointerEvents = abs > 3 ? "none" : "auto";
-        card.classList.toggle("is-center", offset === 0);
-      });
-
-      if (deckCaption) {
-        deckCaption.textContent = `${p2(deckIdx + 1)} / ${deckData.length} · ${deckData[deckIdx].title}`;
-      }
-    }
-
-    const moveDeck = (delta) => {
-      deckIdx = (deckIdx + delta + deckData.length) % deckData.length;
-      renderDeck();
-    };
-
-    deckPrev?.addEventListener("click", () => moveDeck(-1));
-    deckNext?.addEventListener("click", () => moveDeck(1));
-    deckStage.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft") moveDeck(-1);
-      if (e.key === "ArrowRight") moveDeck(1);
+    track.addEventListener("pointerdown", (e) => {
+      isDown = true;
+      dragged = false;
+      startX = e.pageX;
+      scrollStart = track.scrollLeft;
+      track.classList.add("is-dragging");
     });
 
-    window.addEventListener("resize", renderDeck);
-    renderDeck();
+    window.addEventListener("pointermove", (e) => {
+      if (!isDown) return;
+      const dx = e.pageX - startX;
+      if (Math.abs(dx) > 5) dragged = true;
+      track.scrollLeft = scrollStart - dx;
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (!isDown) return;
+      isDown = false;
+      track.classList.remove("is-dragging");
+    });
+
+    prevBtn?.addEventListener("click", () => {
+      track.scrollBy({ left: -280, behavior: "smooth" });
+    });
+    nextBtn?.addEventListener("click", () => {
+      track.scrollBy({ left: 280, behavior: "smooth" });
+    });
   }
 
   // ────────────────────────────────────────────────────────────
-  // 6. COPY TOAST + GITHUB LATEST RELEASE HYDRATION
+  // 5. COPY TOAST + GITHUB LATEST RELEASE HYDRATION
   // ────────────────────────────────────────────────────────────
   const toastEl = document.getElementById("toast");
   let toastTimer = null;
@@ -512,7 +488,7 @@
     toastTimer = setTimeout(() => toastEl.classList.remove("is-visible"), 2000);
   }
 
-  document.querySelectorAll(".copy-chip").forEach((btn) => {
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(btn.dataset.copy || "");
@@ -562,7 +538,7 @@
         if (apk.digest && apk.digest.startsWith("sha256:")) {
           const sha = apk.digest.replace("sha256:", "");
           const shaEl = document.getElementById("dl-sha256");
-          const shaBtn = document.querySelector(".sha-panel .copy-chip");
+          const shaBtn = document.querySelector(".checksum-card .copy-btn");
           if (shaEl) shaEl.textContent = sha;
           if (shaBtn) shaBtn.dataset.copy = sha;
         }
