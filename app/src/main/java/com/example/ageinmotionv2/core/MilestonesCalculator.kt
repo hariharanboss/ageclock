@@ -5,22 +5,22 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
-import kotlin.math.max
+import java.util.Locale
 
-enum class MilestoneCategory(val displayName: String, val emoji: String) {
-    ALL("All", "✨"),
-    TIME_GIANTS("Time Giants", "⏱️"),
-    COSMIC_LUNAR("Cosmic & Lunar", "🌕"),
-    BIOLOGICAL("Biological", "❤️"),
-    ANNIVERSARY("Milestone Years", "🎂")
+enum class MilestoneCategory(val displayName: String) {
+    ALL("All"),
+    TIME_GIANTS("Time"),
+    COSMIC_LUNAR("Space"),
+    BIOLOGICAL("Body"),
+    ANNIVERSARY("Birthdays")
 }
 
 enum class MilestoneRarity(val label: String, val color: Color) {
-    COMMON("Common", Color(0xFF64748B)),
-    RARE("Rare", Color(0xFF06D6A0)),
-    EPIC("Epic", Color(0xFF7209B7)),
-    LEGENDARY("Legendary", Color(0xFFFF9F1C)),
-    MYTHIC("Mythic", Color(0xFFF72585))
+    COMMON("Standard", Color(0xFF64748B)),
+    RARE("Notable", Color(0xFF0EA5E9)),
+    EPIC("Major", Color(0xFF6366F1)),
+    LEGENDARY("Landmark", Color(0xFFD97706)),
+    MYTHIC("Centennial", Color(0xFF0D9488))
 }
 
 data class LifeMilestone(
@@ -32,8 +32,8 @@ data class LifeMilestone(
     val rarity: MilestoneRarity,
     val targetDateTime: LocalDateTime,
     val isUnlocked: Boolean,
-    val progress: Float, // 0.0f to 1.0f
-    val daysRemaining: Long, // negative if passed, positive if upcoming
+    val progress: Float,
+    val daysRemaining: Long,
     val philosophyQuote: String,
     val badgeEmoji: String,
     val accentColor: Color
@@ -72,9 +72,7 @@ object MilestonesCalculator {
             title: String,
             subtitle: String,
             rarity: MilestoneRarity,
-            quote: String,
-            badge: String,
-            color: Color
+            note: String
         ) {
             val targetDateTime = birthDateTime.plusDays(days)
             val isUnlocked = now >= targetDateTime
@@ -86,16 +84,16 @@ object MilestonesCalculator {
                     id = id,
                     title = title,
                     subtitle = subtitle,
-                    formattedValue = String.format("%,d Days", days),
+                    formattedValue = String.format(Locale.US, "%,d days", days),
                     category = MilestoneCategory.TIME_GIANTS,
                     rarity = rarity,
                     targetDateTime = targetDateTime,
                     isUnlocked = isUnlocked,
                     progress = progress,
                     daysRemaining = daysRem,
-                    philosophyQuote = quote,
-                    badgeEmoji = badge,
-                    accentColor = color
+                    philosophyQuote = note,
+                    badgeEmoji = "",
+                    accentColor = rarity.color
                 )
             )
         }
@@ -106,9 +104,7 @@ object MilestonesCalculator {
             title: String,
             subtitle: String,
             rarity: MilestoneRarity,
-            quote: String,
-            badge: String,
-            color: Color
+            note: String
         ) {
             val targetDateTime = birthDateTime.plusHours(hours)
             val isUnlocked = now >= targetDateTime
@@ -121,16 +117,16 @@ object MilestonesCalculator {
                     id = id,
                     title = title,
                     subtitle = subtitle,
-                    formattedValue = String.format("%,d Hours", hours),
+                    formattedValue = String.format(Locale.US, "%,d hours", hours),
                     category = MilestoneCategory.TIME_GIANTS,
                     rarity = rarity,
                     targetDateTime = targetDateTime,
                     isUnlocked = isUnlocked,
                     progress = progress,
                     daysRemaining = daysRem,
-                    philosophyQuote = quote,
-                    badgeEmoji = badge,
-                    accentColor = color
+                    philosophyQuote = note,
+                    badgeEmoji = "",
+                    accentColor = rarity.color
                 )
             )
         }
@@ -141,9 +137,7 @@ object MilestonesCalculator {
             title: String,
             subtitle: String,
             rarity: MilestoneRarity,
-            quote: String,
-            badge: String,
-            color: Color
+            note: String
         ) {
             val targetDateTime = birthDateTime.plusSeconds(seconds)
             val isUnlocked = now >= targetDateTime
@@ -155,16 +149,16 @@ object MilestonesCalculator {
                     id = id,
                     title = title,
                     subtitle = subtitle,
-                    formattedValue = String.format("%,d Seconds", seconds),
+                    formattedValue = String.format(Locale.US, "%,d seconds", seconds),
                     category = MilestoneCategory.TIME_GIANTS,
                     rarity = rarity,
                     targetDateTime = targetDateTime,
                     isUnlocked = isUnlocked,
                     progress = progress,
                     daysRemaining = daysRem,
-                    philosophyQuote = quote,
-                    badgeEmoji = badge,
-                    accentColor = color
+                    philosophyQuote = note,
+                    badgeEmoji = "",
+                    accentColor = rarity.color
                 )
             )
         }
@@ -177,9 +171,7 @@ object MilestonesCalculator {
             subtitle: String,
             formattedValue: String,
             rarity: MilestoneRarity,
-            quote: String,
-            badge: String,
-            color: Color
+            note: String
         ) {
             val requiredMinutes = (targetCount / ratePerMinute).toLong()
             val targetDateTime = birthDateTime.plusMinutes(requiredMinutes)
@@ -200,9 +192,9 @@ object MilestonesCalculator {
                     isUnlocked = isUnlocked,
                     progress = progress,
                     daysRemaining = daysRem,
-                    philosophyQuote = quote,
-                    badgeEmoji = badge,
-                    accentColor = color
+                    philosophyQuote = note,
+                    badgeEmoji = "",
+                    accentColor = rarity.color
                 )
             )
         }
@@ -213,11 +205,8 @@ object MilestonesCalculator {
             title: String,
             subtitle: String,
             rarity: MilestoneRarity,
-            quote: String,
-            badge: String,
-            color: Color
+            note: String
         ) {
-            // Assume 8 hours of sleep per 24 hours (1/3 of life)
             val totalLivingHoursRequired = sleepHours * 3L
             val targetDateTime = birthDateTime.plusHours(totalLivingHoursRequired)
             val isUnlocked = now >= targetDateTime
@@ -230,16 +219,16 @@ object MilestonesCalculator {
                     id = id,
                     title = title,
                     subtitle = subtitle,
-                    formattedValue = String.format("%,d Hours of Sleep", sleepHours),
+                    formattedValue = String.format(Locale.US, "%,d hours asleep", sleepHours),
                     category = MilestoneCategory.BIOLOGICAL,
                     rarity = rarity,
                     targetDateTime = targetDateTime,
                     isUnlocked = isUnlocked,
                     progress = progress,
                     daysRemaining = daysRem,
-                    philosophyQuote = quote,
-                    badgeEmoji = badge,
-                    accentColor = color
+                    philosophyQuote = note,
+                    badgeEmoji = "",
+                    accentColor = rarity.color
                 )
             )
         }
@@ -248,10 +237,10 @@ object MilestonesCalculator {
             id: String,
             moonCount: Int,
             rarity: MilestoneRarity,
-            quote: String,
-            color: Color
+            note: String
         ) {
             val daysRequired = (moonCount * SYNODIC_MONTH_DAYS).toLong()
+            val approxYears = (moonCount * SYNODIC_MONTH_DAYS) / 365.2425
             val targetDateTime = birthDateTime.plusDays(daysRequired)
             val isUnlocked = now >= targetDateTime
             val progress = (totalDaysAlive / daysRequired.toDouble()).coerceIn(0.0, 1.0).toFloat()
@@ -260,18 +249,18 @@ object MilestonesCalculator {
             milestones.add(
                 LifeMilestone(
                     id = id,
-                    title = "$moonCount Full Moons Witnessed",
-                    subtitle = "Lived through $moonCount complete lunar cycles since birth",
-                    formattedValue = "$moonCount Full Moons",
+                    title = String.format(Locale.US, "%,d Full Moons", moonCount),
+                    subtitle = String.format(Locale.US, "~%.1f years of lunar cycles", approxYears),
+                    formattedValue = "$moonCount lunar cycles",
                     category = MilestoneCategory.COSMIC_LUNAR,
                     rarity = rarity,
                     targetDateTime = targetDateTime,
                     isUnlocked = isUnlocked,
                     progress = progress,
                     daysRemaining = daysRem,
-                    philosophyQuote = quote,
-                    badgeEmoji = "🌕",
-                    accentColor = color
+                    philosophyQuote = note,
+                    badgeEmoji = "",
+                    accentColor = rarity.color
                 )
             )
         }
@@ -283,9 +272,7 @@ object MilestonesCalculator {
             title: String,
             subtitle: String,
             rarity: MilestoneRarity,
-            quote: String,
-            badge: String,
-            color: Color
+            note: String
         ) {
             val totalKm = kmBillions * 1_000_000_000.0
             val requiredSeconds = (totalKm / speedKmS).toLong()
@@ -300,16 +287,16 @@ object MilestonesCalculator {
                     id = id,
                     title = title,
                     subtitle = subtitle,
-                    formattedValue = "$kmBillions Billion km",
+                    formattedValue = "$kmBillions billion km",
                     category = MilestoneCategory.COSMIC_LUNAR,
                     rarity = rarity,
                     targetDateTime = targetDateTime,
                     isUnlocked = isUnlocked,
                     progress = progress,
                     daysRemaining = daysRem,
-                    philosophyQuote = quote,
-                    badgeEmoji = badge,
-                    accentColor = color
+                    philosophyQuote = note,
+                    badgeEmoji = "",
+                    accentColor = rarity.color
                 )
             )
         }
@@ -320,9 +307,7 @@ object MilestonesCalculator {
             title: String,
             subtitle: String,
             rarity: MilestoneRarity,
-            quote: String,
-            badge: String,
-            color: Color
+            note: String
         ) {
             val targetDateTime = birthDateTime.plusYears(years.toLong())
             val isUnlocked = now >= targetDateTime
@@ -335,199 +320,185 @@ object MilestonesCalculator {
                     id = id,
                     title = title,
                     subtitle = subtitle,
-                    formattedValue = "$years Solar Orbits",
+                    formattedValue = "$years years",
                     category = MilestoneCategory.ANNIVERSARY,
                     rarity = rarity,
                     targetDateTime = targetDateTime,
                     isUnlocked = isUnlocked,
                     progress = progress,
                     daysRemaining = daysRem,
-                    philosophyQuote = quote,
-                    badgeEmoji = badge,
-                    accentColor = color
+                    philosophyQuote = note,
+                    badgeEmoji = "",
+                    accentColor = rarity.color
                 )
             )
         }
 
-        // ═══════════════════════════════════════════════════════════
-        // 1. TIME GIANTS (DECIMAL DAYS, HOURS, SECONDS)
-        // ═══════════════════════════════════════════════════════════
+        // 1. TIME
         addDayMilestone(
-            "days_1000", 1000L, "1,000 Days on Earth",
-            "Your first thousand sunrises (~2.7 years)", MilestoneRarity.COMMON,
-            "Childhood wonder begins to take conscious shape.", "🌱", Color(0xFF06D6A0)
+            "days_1000", 1000L, "1,000 Days",
+            "~2.7 years since birth", MilestoneRarity.COMMON,
+            "One thousand full rotations of Earth since the day you were born."
         )
         addDayMilestone(
-            "days_5000", 5000L, "5,000 Days on Earth",
-            "Five thousand rotations of the globe (~13.7 years)", MilestoneRarity.RARE,
-            "The threshold from childhood into youth and self-discovery.", "🌟", Color(0xFF118AB2)
+            "days_5000", 5000L, "5,000 Days",
+            "~13.7 years since birth", MilestoneRarity.RARE,
+            "Five thousand days across childhood and early teens."
         )
         addDayMilestone(
-            "days_7777", 7777L, "7,777 Days on Earth",
-            "The mystical lucky number of life (~21.3 years)", MilestoneRarity.EPIC,
-            "Entering early adulthood with infinite horizons ahead.", "🍀", Color(0xFF7209B7)
+            "days_7777", 7777L, "7,777 Days",
+            "~21.3 years since birth", MilestoneRarity.EPIC,
+            "A repeating calendar marker just past age 21."
         )
         addDayMilestone(
-            "days_10000", 10000L, "10,000 Days on Earth",
-            "A monumental 10,000-day milestone (~27.4 years)", MilestoneRarity.LEGENDARY,
-            "A ten-thousand-day odyssey of thoughts, relationships, and growth.", "👑", Color(0xFFFF9F1C)
+            "days_10000", 10000L, "10,000 Days",
+            "~27.4 years since birth", MilestoneRarity.LEGENDARY,
+            "Ten thousand individual mornings and nights since birth."
         )
         addDayMilestone(
-            "days_15000", 15000L, "15,000 Days on Earth",
-            "Fifteen thousand mornings awakened (~41.1 years)", MilestoneRarity.EPIC,
-            "Deep in your prime, shaping your life's greatest architecture.", "⚡", Color(0xFFF72585)
+            "days_15000", 15000L, "15,000 Days",
+            "~41.1 years since birth", MilestoneRarity.EPIC,
+            "Fifteen thousand days into your timeline."
         )
         addDayMilestone(
-            "days_20000", 20000L, "20,000 Days on Earth",
-            "Twenty thousand solar passages (~54.8 years)", MilestoneRarity.LEGENDARY,
-            "Mastery, seasoned perspective, and a wealth of life lessons.", "🏆", Color(0xFFFF9F1C)
+            "days_20000", 20000L, "20,000 Days",
+            "~54.8 years since birth", MilestoneRarity.LEGENDARY,
+            "Twenty thousand days of lived experience."
         )
         addDayMilestone(
-            "days_25000", 25000L, "25,000 Days on Earth",
-            "A quarter-century of thousand-day cycles (~68.5 years)", MilestoneRarity.MYTHIC,
-            "A lifetime of memories etched into the fabric of time.", "💎", Color(0xFFE63946)
+            "days_25000", 25000L, "25,000 Days",
+            "~68.5 years since birth", MilestoneRarity.MYTHIC,
+            "Twenty-five thousand days on Earth."
         )
         addDayMilestone(
-            "days_30000", 30000L, "30,000 Days on Earth",
-            "Thirty thousand days of breathing this atmosphere (~82.1 years)", MilestoneRarity.MYTHIC,
-            "The crowning summit of enduring wisdom and human journey.", "🌌", Color(0xFF4CC9F0)
+            "days_30000", 30000L, "30,000 Days",
+            "~82.1 years since birth", MilestoneRarity.MYTHIC,
+            "Thirty thousand solar days completed."
         )
 
-        // Hours Alive
         addHourMilestone(
-            "hours_100k", 100000L, "100,000 Hours of Existence",
-            "One hundred thousand consecutive hours (~11.4 years)", MilestoneRarity.COMMON,
-            "Ten times the famous '10,000-hour mastery' rule just living.", "⏳", Color(0xFF06D6A0)
+            "hours_100k", 100000L, "100,000 Hours",
+            "~11.4 years of life", MilestoneRarity.COMMON,
+            "Ten times the 10,000-hour mark measured simply in living."
         )
         addHourMilestone(
-            "hours_200k", 200000L, "200,000 Hours of Existence",
-            "Two hundred thousand hours conscious (~22.8 years)", MilestoneRarity.RARE,
-            "Two full decades of experience in the physical universe.", "⌛", Color(0xFF118AB2)
+            "hours_200k", 200000L, "200,000 Hours",
+            "~22.8 years of life", MilestoneRarity.RARE,
+            "Two hundred thousand consecutive hours since birth."
         )
         addHourMilestone(
-            "hours_500k", 500000L, "Half-Million Hours Alive",
-            "500,000 hours of continuous existence (~57.1 years)", MilestoneRarity.LEGENDARY,
-            "Half a million moments ticking forward into history.", "🏛️", Color(0xFFFF9F1C)
+            "hours_500k", 500000L, "500,000 Hours",
+            "~57.1 years of life", MilestoneRarity.LEGENDARY,
+            "Half a million hours recorded on your timeline."
         )
 
-        // Seconds Alive
         addSecondMilestone(
-            "seconds_100m", 100_000_000L, "100 Million Seconds",
-            "Your first hundred million heart ticks (~3.17 years)", MilestoneRarity.COMMON,
-            "The dawn of memory and personal awareness.", "⏱️", Color(0xFF06D6A0)
+            "seconds_100m", 100_000_000L, "100M Seconds",
+            "~3.17 years since birth", MilestoneRarity.COMMON,
+            "Your first hundred million seconds alive."
         )
         addSecondMilestone(
-            "seconds_500m", 500_000_000L, "Half-Billion Seconds",
-            "500 Million seconds of heartbeat & thought (~15.85 years)", MilestoneRarity.RARE,
-            "Half a billion moments experienced on planet Earth.", "⚡", Color(0xFF7209B7)
+            "seconds_500m", 500_000_000L, "500M Seconds",
+            "~15.85 years since birth", MilestoneRarity.RARE,
+            "Half a billion seconds elapsed."
         )
         addSecondMilestone(
-            "seconds_1b", 1_000_000_000L, "ONE BILLION SECONDS",
-            "The legendary ten-figure milestone (~31.7 years)", MilestoneRarity.LEGENDARY,
-            "Only a select fraction of moments reach ten digits. Celebrate this epoch.", "🎆", Color(0xFFFF9F1C)
+            "seconds_1b", 1_000_000_000L, "1 Billion Seconds",
+            "~31.7 years since birth", MilestoneRarity.LEGENDARY,
+            "Crossing the ten-digit mark: 1,000,000,000 seconds."
         )
         addSecondMilestone(
-            "seconds_2b", 2_000_000_000L, "TWO BILLION SECONDS",
-            "Two billion seconds of continuous consciousness (~63.4 years)", MilestoneRarity.MYTHIC,
-            "An extraordinary monumental voyage across sixty-plus years.", "🪐", Color(0xFFF72585)
+            "seconds_2b", 2_000_000_000L, "2 Billion Seconds",
+            "~63.4 years since birth", MilestoneRarity.MYTHIC,
+            "Two billion seconds elapsed since birth."
         )
 
-        // ═══════════════════════════════════════════════════════════
-        // 2. BIOLOGICAL VITALITY MILESTONES
-        // ═══════════════════════════════════════════════════════════
+        // 2. BODY
         addBiologicalMilestone(
             "breaths_100m", 100_000_000L, BREATHS_PER_MINUTE,
-            "100 Million Breaths", "Inhaling Earth's atmosphere 100M times (~11.9y)",
-            "100M Breaths", MilestoneRarity.COMMON,
-            "100 million exchanges of air with the living biosphere.", "💨", Color(0xFF4CC9F0)
+            "100M Breaths", "At ~16 breaths per minute (~11.9y)",
+            "100M breaths", MilestoneRarity.COMMON,
+            "Estimated from an average resting rate of 16 breaths per minute."
         )
         addBiologicalMilestone(
             "breaths_250m", 250_000_000L, BREATHS_PER_MINUTE,
-            "250 Million Breaths", "A quarter-billion tides of oxygen (~29.7y)",
-            "250M Breaths", MilestoneRarity.RARE,
-            "The steady rhythm that has carried you through every triumph.", "🫁", Color(0xFF06D6A0)
+            "250M Breaths", "At ~16 breaths per minute (~29.7y)",
+            "250M breaths", MilestoneRarity.RARE,
+            "Quarter-billion breathing cycles estimated at 16 per minute."
         )
         addBiologicalMilestone(
             "beats_500m", 500_000_000L, HEARTBEATS_PER_MINUTE,
-            "500 Million Heartbeats", "Half a billion relentless muscle contractions (~11.9y)",
-            "500M Heartbeats", MilestoneRarity.RARE,
-            "Never once stopping to rest, your engine keeps pace.", "💓", Color(0xFFF72585)
+            "500M Heartbeats", "At ~80 beats per minute (~11.9y)",
+            "500M beats", MilestoneRarity.RARE,
+            "Half a billion heartbeats estimated at 80 bpm."
         )
         addBiologicalMilestone(
             "beats_1b", 1_000_000_000L, HEARTBEATS_PER_MINUTE,
-            "ONE BILLION HEARTBEATS",
-            "The iconic biological billion mark (~23.8 years)",
-            "1 Billion Heartbeats", MilestoneRarity.LEGENDARY,
-            "A full billion beats of life without a single pause.", "❤️‍🔥", Color(0xFFE63946)
+            "1 Billion Heartbeats", "At ~80 beats per minute (~23.8y)",
+            "1 billion beats", MilestoneRarity.LEGENDARY,
+            "One billion heartbeats without pausing."
         )
         addBiologicalMilestone(
             "beats_2b", 2_000_000_000L, HEARTBEATS_PER_MINUTE,
-            "Two Billion Heartbeats",
-            "Two billion pulses pumping life through your veins (~47.6y)",
-            "2 Billion Heartbeats", MilestoneRarity.MYTHIC,
-            "A miraculous biological testament to resilience.", "🔥", Color(0xFFFF9F1C)
+            "2 Billion Heartbeats", "At ~80 beats per minute (~47.6y)",
+            "2 billion beats", MilestoneRarity.MYTHIC,
+            "Two billion estimated cardiac cycles."
         )
         addSleepMilestone(
-            "sleep_50k", 50000L, "50,000 Hours in Dreamland",
-            "Over 5.7 years spent inside your subconscious world", MilestoneRarity.RARE,
-            "Where memories consolidate and dreams unfold beneath the stars.", "🌙", Color(0xFF7209B7)
+            "sleep_50k", 50000L, "50,000 Hours Asleep",
+            "~5.7 years of rest (est. 8h/day)", MilestoneRarity.RARE,
+            "Based on an average of 8 hours of sleep every 24 hours."
         )
         addSleepMilestone(
-            "sleep_100k", 100000L, "100,000 Hours in Dreamland",
-            "Over 11.4 cumulative years of restorative dream voyages", MilestoneRarity.EPIC,
-            "A decade of restful restoration and dreaming.", "🛌", Color(0xFF3F37C9)
+            "sleep_100k", 100000L, "100,000 Hours Asleep",
+            "~11.4 years of rest (est. 8h/day)", MilestoneRarity.EPIC,
+            "Over a cumulative decade spent resting and dreaming."
         )
 
-        // ═══════════════════════════════════════════════════════════
-        // 3. COSMIC & LUNAR MILESTONES
-        // ═══════════════════════════════════════════════════════════
+        // 3. SPACE
         addMoonMilestone(
             "moon_100", 100, MilestoneRarity.COMMON,
-            "One hundred times the silver light has waxed and waned above you.", Color(0xFF64748B)
+            "100 full synodic lunar months (29.53 days each)."
         )
         addMoonMilestone(
             "moon_250", 250, MilestoneRarity.RARE,
-            "Two hundred and fifty full lunar cycles illuminated in the night sky.", Color(0xFF06D6A0)
+            "250 full lunar cycles since your birth date."
         )
         addMoonMilestone(
             "moon_500", 500, MilestoneRarity.EPIC,
-            "Half a thousand moons watched over your journey on Earth.", Color(0xFF7209B7)
+            "500 full moons elapsed (~40.4 years)."
         )
         addMoonMilestone(
             "moon_1000", 1000, MilestoneRarity.LEGENDARY,
-            "One thousand full moons—a truly legendary lifetime under the cosmos.", Color(0xFFFF9F1C)
+            "1,000 full moons (~80.8 years)."
         )
 
-        // Orbital & Galactic
         addCosmicDistanceMilestone(
             "solar_10b", 10L, EARTH_ORBIT_KM_PER_SEC,
-            "10 Billion km Solar Voyage",
-            "Flown 10 billion kilometers in Earth's orbit around the Sun (~10.6y)",
-            MilestoneRarity.RARE, "A grand planetary journey through the solar system.", "☀️", Color(0xFFFFB703)
+            "10B km Around the Sun",
+            "Earth orbital travel (~10.6y)", MilestoneRarity.RARE,
+            "Distance covered with Earth orbiting the Sun at 29.78 km/s."
         )
         addCosmicDistanceMilestone(
             "solar_20b", 20L, EARTH_ORBIT_KM_PER_SEC,
-            "20 Billion km Solar Voyage",
-            "Twenty billion km traveled on spaceship Earth (~21.3y)",
-            MilestoneRarity.EPIC, "More than 130 times the distance from Earth to the Sun.", "🌍", Color(0xFF06D6A0)
+            "20B km Around the Sun",
+            "Earth orbital travel (~21.3y)", MilestoneRarity.EPIC,
+            "More than 130 times the average distance from Earth to the Sun."
         )
         addCosmicDistanceMilestone(
             "milkyway_100b", 100L, MILKY_WAY_KM_PER_SEC,
-            "100 Billion km Milky Way Drift",
-            "Cruised 100 billion km around the galactic core at 230 km/s (~13.8y)",
-            MilestoneRarity.EPIC, "Carried through interstellar space across the galaxy.", "🌌", Color(0xFF7209B7)
+            "100B km Galactic Drift",
+            "Milky Way motion (~13.8y)", MilestoneRarity.EPIC,
+            "Distance traveled with the Solar System orbiting the galactic center at 230 km/s."
         )
         addCosmicDistanceMilestone(
             "milkyway_200b", 200L, MILKY_WAY_KM_PER_SEC,
-            "200 Billion km Milky Way Drift",
-            "Two hundred billion kilometers swept through galactic arms (~27.6y)",
-            MilestoneRarity.LEGENDARY, "A cosmic nomad flying alongside 200 billion stars.", "🚀", Color(0xFFF72585)
+            "200B km Galactic Drift",
+            "Milky Way motion (~27.6y)", MilestoneRarity.LEGENDARY,
+            "Two hundred billion kilometers along the Sun's galactic path."
         )
 
-        // ═══════════════════════════════════════════════════════════
-        // 4. ANNIVERSARIES & GOLDEN DECADES
-        // ═══════════════════════════════════════════════════════════
-        // Silver Birthday: age matches the day of birth (e.g. 15 on 15th)
+        // 4. BIRTHDAYS
         val birthDayOfMonth = birthDate.dayOfMonth
         if (birthDayOfMonth in 1..31) {
             val silverTarget = birthDateTime.plusYears(birthDayOfMonth.toLong())
@@ -548,60 +519,57 @@ object MilestonesCalculator {
             milestones.add(
                 LifeMilestone(
                     id = "silver_birthday",
-                    title = "Silver Birthday (Age $birthDayOfMonth)",
-                    subtitle = "Turning age $birthDayOfMonth on the ${getOrdinal(birthDayOfMonth)} of the month",
-                    formattedValue = "Age $birthDayOfMonth on Day $birthDayOfMonth",
+                    title = "Silver Birthday · Age $birthDayOfMonth",
+                    subtitle = "Turning $birthDayOfMonth on the ${getOrdinal(birthDayOfMonth)} day of the month",
+                    formattedValue = "Age $birthDayOfMonth on day $birthDayOfMonth",
                     category = MilestoneCategory.ANNIVERSARY,
                     rarity = MilestoneRarity.EPIC,
                     targetDateTime = silverTarget,
                     isUnlocked = silverUnlocked,
                     progress = silverProgress,
                     daysRemaining = silverDaysRem,
-                    philosophyQuote = "A serendipitous alignment of your age and your birth day.",
-                    badgeEmoji = "🥈",
-                    accentColor = Color(0xFF94A3B8)
+                    philosophyQuote = "The single birthday where your age matches the calendar day you were born.",
+                    badgeEmoji = "",
+                    accentColor = MilestoneRarity.EPIC.color
                 )
             )
         }
 
         addAnniversaryMilestone(
-            "decade_1", 10, "First Decade (Age 10)",
-            "A full decade of growth, laughter, and discovery",
-            MilestoneRarity.COMMON, "The foundation stones of your personhood.", "🎂", Color(0xFF06D6A0)
+            "decade_1", 10, "Age 10",
+            "First decade completed", MilestoneRarity.COMMON,
+            "Ten complete orbits around the Sun."
         )
         addAnniversaryMilestone(
-            "decade_2", 20, "Second Decade (Age 20)",
-            "Two complete decades lived – the start of true independence",
-            MilestoneRarity.RARE, "Entering the roaring twenties with passion and courage.", "🥂", Color(0xFF118AB2)
+            "decade_2", 20, "Age 20",
+            "Two decades completed", MilestoneRarity.RARE,
+            "Twenty complete orbits around the Sun."
         )
         addAnniversaryMilestone(
-            "decade_3", 30, "Third Decade (Age 30)",
-            "Entering the thirties with clarity, purpose, and strength",
-            MilestoneRarity.EPIC, "The sweet spot of youthful energy and mature wisdom.", "🍾", Color(0xFF7209B7)
+            "decade_3", 30, "Age 30",
+            "Three decades completed", MilestoneRarity.EPIC,
+            "Thirty complete orbits around the Sun."
         )
         addAnniversaryMilestone(
-            "decade_4", 40, "Fourth Decade (Age 40)",
-            "Four decades of life mastery, depth, and character",
-            MilestoneRarity.EPIC, "Life truly begins at forty—rich with memories.", "🏆", Color(0xFFF72585)
+            "decade_4", 40, "Age 40",
+            "Four decades completed", MilestoneRarity.EPIC,
+            "Forty complete orbits around the Sun."
         )
         addAnniversaryMilestone(
-            "decade_5", 50, "Half Century (Age 50)",
-            "Fifty full trips around the Sun – Golden Jubilee",
-            MilestoneRarity.LEGENDARY, "A glorious golden milestone celebrated across generations.", "👑", Color(0xFFFF9F1C)
+            "decade_5", 50, "Age 50",
+            "Half a century completed", MilestoneRarity.LEGENDARY,
+            "Fifty complete orbits around the Sun."
         )
         addAnniversaryMilestone(
-            "decade_6", 60, "Diamond Decade (Age 60)",
-            "Six decades of enduring grace, wisdom, and leadership",
-            MilestoneRarity.MYTHIC, "A diamond polished by six decades of experience.", "💎", Color(0xFFE63946)
+            "decade_6", 60, "Age 60",
+            "Six decades completed", MilestoneRarity.MYTHIC,
+            "Sixty complete orbits around the Sun."
         )
 
-        // Sort all milestones chronologically by targetDateTime
         val sorted = milestones.sortedBy { it.targetDateTime }
         val unlockedCount = sorted.count { it.isUnlocked }
         val totalCount = sorted.size
         val completionPercentage = if (totalCount > 0) (unlockedCount.toDouble() / totalCount * 100.0) else 0.0
-
-        // Find the very next milestone to unlock
         val nextImminent = sorted.firstOrNull { !it.isUnlocked }
 
         return MilestonesSummary(
