@@ -19,17 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,8 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -59,6 +57,8 @@ import androidx.compose.ui.unit.sp
 import com.example.ageinmotionv2.core.LifeMilestone
 import com.example.ageinmotionv2.core.MilestoneCategory
 import com.example.ageinmotionv2.core.MilestonesCalculator
+import com.example.ageinmotionv2.ui.theme.LocalIsDarkTheme
+import com.example.ageinmotionv2.ui.theme.adaptiveAccent
 import com.example.ageinmotionv2.update.GitHubUpdater
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -84,6 +84,9 @@ fun MilestonesScreen(
     var selectedFilter by remember { mutableStateOf(MilestoneFilter.ALL) }
     var selectedMilestone by remember { mutableStateOf<LifeMilestone?>(null) }
 
+    val reachedAccent = adaptiveAccent(Color(0xFF34D399), Color(0xFF047857))
+    val upcomingAccent = adaptiveAccent(Color(0xFFFBBF24), Color(0xFFB45309))
+
     val summary = remember(birthDateTime) {
         MilestonesCalculator.calculateMilestones(birthDateTime)
     }
@@ -107,7 +110,7 @@ fun MilestonesScreen(
             contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp)
         ) {
             // 1. Overview Card
-            item {
+            item(key = "milestones_overview") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
@@ -144,7 +147,8 @@ fun MilestonesScreen(
 
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                color = reachedAccent.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, reachedAccent.copy(alpha = 0.35f)),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(10.dp))
                                     .clickable {
@@ -158,7 +162,7 @@ fun MilestonesScreen(
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = reachedAccent,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }
@@ -185,6 +189,7 @@ fun MilestonesScreen(
                                 label = "REACHED",
                                 value = "${summary.unlockedCount}",
                                 caption = String.format(Locale.US, "%.1f%% complete", summary.completionPercentage),
+                                accent = reachedAccent,
                                 selected = isReachedSelected,
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -197,6 +202,7 @@ fun MilestonesScreen(
                                 label = "UPCOMING",
                                 value = "$upcomingCount",
                                 caption = nextDaysText,
+                                accent = upcomingAccent,
                                 selected = isUpcomingSelected,
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -214,7 +220,7 @@ fun MilestonesScreen(
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp)),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = reachedAccent,
                             trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                             strokeCap = StrokeCap.Round
                         )
@@ -235,9 +241,9 @@ fun MilestonesScreen(
                                 text = String.format(Locale.US, "%.1f%%", summary.completionPercentage),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.Bold
                                 ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = reachedAccent
                             )
                         }
                     }
@@ -247,7 +253,7 @@ fun MilestonesScreen(
             // 2. Up Next Card
             if (selectedFilter != MilestoneFilter.REACHED) {
                 summary.nextImminent?.let { next ->
-                    item {
+                    item(key = "milestones_up_next") {
                         NextMilestoneSpotlight(
                             milestone = next,
                             onClick = {
@@ -260,58 +266,76 @@ fun MilestonesScreen(
             }
 
             // 3. Filter Chips
-            item {
+            item(key = "milestones_filters") {
                 val upcomingCount = summary.totalCount - summary.unlockedCount
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(vertical = 2.dp)
                 ) {
-                    item {
+                    item(key = "filter_all") {
                         FilterPill(
                             label = "All (${summary.totalCount})",
+                            dotColor = null,
+                            accent = MaterialTheme.colorScheme.primary,
                             selected = selectedFilter == MilestoneFilter.ALL,
                             onClick = { selectedFilter = MilestoneFilter.ALL }
                         )
                     }
-                    item {
+                    item(key = "filter_reached") {
                         FilterPill(
                             label = "Reached (${summary.unlockedCount})",
+                            dotColor = reachedAccent,
+                            accent = reachedAccent,
                             selected = selectedFilter == MilestoneFilter.REACHED,
                             onClick = { selectedFilter = MilestoneFilter.REACHED }
                         )
                     }
-                    item {
+                    item(key = "filter_upcoming") {
                         FilterPill(
                             label = "Upcoming ($upcomingCount)",
+                            dotColor = upcomingAccent,
+                            accent = upcomingAccent,
                             selected = selectedFilter == MilestoneFilter.UPCOMING,
                             onClick = { selectedFilter = MilestoneFilter.UPCOMING }
                         )
                     }
-                    item {
+                    item(key = "filter_time") {
+                        val c = MilestoneCategory.TIME_GIANTS.palette.resolve()
                         FilterPill(
                             label = "Time",
+                            dotColor = c,
+                            accent = c,
                             selected = selectedFilter == MilestoneFilter.TIME,
                             onClick = { selectedFilter = MilestoneFilter.TIME }
                         )
                     }
-                    item {
+                    item(key = "filter_body") {
+                        val c = MilestoneCategory.BIOLOGICAL.palette.resolve()
                         FilterPill(
                             label = "Body",
+                            dotColor = c,
+                            accent = c,
                             selected = selectedFilter == MilestoneFilter.BODY,
                             onClick = { selectedFilter = MilestoneFilter.BODY }
                         )
                     }
-                    item {
+                    item(key = "filter_space") {
+                        val c = MilestoneCategory.COSMIC_LUNAR.palette.resolve()
                         FilterPill(
                             label = "Space",
+                            dotColor = c,
+                            accent = c,
                             selected = selectedFilter == MilestoneFilter.SPACE,
                             onClick = { selectedFilter = MilestoneFilter.SPACE }
                         )
                     }
-                    item {
+                    item(key = "filter_birthdays") {
+                        val c = MilestoneCategory.ANNIVERSARY.palette.resolve()
                         FilterPill(
                             label = "Birthdays",
+                            dotColor = c,
+                            accent = c,
                             selected = selectedFilter == MilestoneFilter.BIRTHDAYS,
                             onClick = { selectedFilter = MilestoneFilter.BIRTHDAYS }
                         )
@@ -349,6 +373,7 @@ private fun SummaryStatTile(
     label: String,
     value: String,
     caption: String,
+    accent: Color,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -359,17 +384,13 @@ private fun SummaryStatTile(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
+            accent.copy(alpha = 0.14f)
         } else {
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
         },
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            }
+            color = if (selected) accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         )
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -377,10 +398,10 @@ private fun SummaryStatTile(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp
                 ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = accent
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -395,7 +416,7 @@ private fun SummaryStatTile(
             Text(
                 text = caption,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -406,14 +427,19 @@ private fun SummaryStatTile(
 @Composable
 private fun FilterPill(
     label: String,
+    dotColor: Color?,
+    accent: Color,
     selected: Boolean,
     onClick: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val isDark = LocalIsDarkTheme.current
+    val selectedContent = if (isDark) Color(0xFF0B0B0D) else Color.White
+
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (selected) accent else MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = if (selected) selectedContent else MaterialTheme.colorScheme.onSurfaceVariant,
         border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
@@ -422,14 +448,27 @@ private fun FilterPill(
                 onClick()
             }
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                fontSize = 12.sp
-            ),
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
+        ) {
+            if (dotColor != null && !selected) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(dotColor)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    fontSize = 12.sp
+                )
+            )
+        }
     }
 }
 
@@ -438,6 +477,7 @@ private fun NextMilestoneSpotlight(
     milestone: LifeMilestone,
     onClick: () -> Unit
 ) {
+    val accent = milestone.category.palette.resolve()
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US) }
     val countdownLabel = when (milestone.daysRemaining) {
         0L -> "Today"
@@ -452,116 +492,132 @@ private fun NextMilestoneSpotlight(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+        border = BorderStroke(1.5.dp, accent.copy(alpha = 0.55f))
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .background(accent.copy(alpha = 0.06f))
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
             ) {
-                Text(
-                    text = "UP NEXT · ${milestone.category.displayName.uppercase(Locale.US)}",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                        fontSize = 10.sp
-                    ),
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = countdownLabel,
+                        text = "UP NEXT · ${milestone.category.displayName.uppercase(Locale.US)}",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                            fontSize = 10.sp
+                        ),
+                        color = accent
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = accent.copy(alpha = 0.16f),
+                        border = BorderStroke(0.5.dp, accent.copy(alpha = 0.35f))
+                    ) {
+                        Text(
+                            text = countdownLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            ),
+                            color = accent,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(accent.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = milestone.badgeEmoji,
+                            fontSize = 21.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = milestone.title,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = milestone.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = milestone.targetDateTime.toLocalDate().format(dateFormatter),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp
+                            ),
+                            color = accent
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                LinearProgressIndicator(
+                    progress = { milestone.progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(3.dp)),
+                    color = accent,
+                    trackColor = accent.copy(alpha = 0.18f),
+                    strokeCap = StrokeCap.Round
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = String.format(Locale.US, "%.1f%% elapsed", milestone.progress * 100f),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp
+                            fontSize = 10.5.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        color = accent
                     )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = milestone.category.iconVector(),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = milestone.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "${milestone.subtitle} · ${milestone.targetDateTime.toLocalDate().format(dateFormatter)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Tap for details",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                     )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            LinearProgressIndicator(
-                progress = { milestone.progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                strokeCap = StrokeCap.Round
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = String.format(Locale.US, "%.1f%% elapsed", milestone.progress * 100f),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.5.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "Tap for details",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                )
             }
         }
     }
@@ -572,6 +628,8 @@ private fun MilestoneRowCard(
     milestone: LifeMilestone,
     onClick: () -> Unit
 ) {
+    val accent = milestone.category.palette.resolve()
+    val reachedAccent = adaptiveAccent(Color(0xFF34D399), Color(0xFF047857))
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US) }
 
     Surface(
@@ -583,14 +641,14 @@ private fun MilestoneRowCard(
         color = if (milestone.isUnlocked) {
             MaterialTheme.colorScheme.surfaceContainer
         } else {
-            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
+            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)
         },
         border = BorderStroke(
             1.dp,
             if (milestone.isUnlocked) {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                accent.copy(alpha = 0.3f)
             } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
             }
         )
     ) {
@@ -602,26 +660,14 @@ private fun MilestoneRowCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(
-                        if (milestone.isUnlocked) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                        }
-                    ),
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(accent.copy(alpha = if (milestone.isUnlocked) 0.16f else 0.10f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = milestone.category.iconVector(),
-                    contentDescription = null,
-                    tint = if (milestone.isUnlocked) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                    },
-                    modifier = Modifier.size(19.dp)
+                Text(
+                    text = milestone.badgeEmoji,
+                    fontSize = 21.sp
                 )
             }
 
@@ -644,14 +690,20 @@ private fun MilestoneRowCard(
                             .padding(end = 8.dp)
                     )
 
-                    Text(
-                        text = milestone.category.displayName,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = accent.copy(alpha = 0.12f)
+                    ) {
+                        Text(
+                            text = milestone.category.displayName,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = accent,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(2.dp))
@@ -674,7 +726,7 @@ private fun MilestoneRowCard(
                             Icon(
                                 imageVector = Icons.Rounded.CheckCircle,
                                 contentDescription = "Reached",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = reachedAccent,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
@@ -684,7 +736,7 @@ private fun MilestoneRowCard(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp
                                 ),
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = reachedAccent
                             )
                         }
 
@@ -707,9 +759,10 @@ private fun MilestoneRowCard(
                                 text = String.format(Locale.US, "%.1f%%", milestone.progress * 100f),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.SemiBold,
                                     fontSize = 10.5.sp
                                 ),
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = accent
                             )
                             Text(
                                 text = when (milestone.daysRemaining) {
@@ -733,8 +786,8 @@ private fun MilestoneRowCard(
                                 .fillMaxWidth()
                                 .height(4.dp)
                                 .clip(RoundedCornerShape(2.dp)),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            color = accent,
+                            trackColor = accent.copy(alpha = 0.16f),
                             strokeCap = StrokeCap.Round
                         )
                     }
@@ -750,6 +803,10 @@ private fun MilestoneDetailDialog(
     onDismiss: () -> Unit,
     onShare: () -> Unit
 ) {
+    val accent = milestone.category.palette.resolve()
+    val reachedAccent = adaptiveAccent(Color(0xFF34D399), Color(0xFF047857))
+    val isDark = LocalIsDarkTheme.current
+    val buttonContentColor = if (isDark) Color(0xFF0B0B0D) else Color.White
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US) }
 
     AlertDialog(
@@ -762,16 +819,17 @@ private fun MilestoneDetailDialog(
             ) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+                    color = accent.copy(alpha = 0.14f),
+                    border = BorderStroke(0.5.dp, accent.copy(alpha = 0.35f))
                 ) {
                     Text(
                         text = milestone.category.displayName.uppercase(Locale.US),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp,
                             fontSize = 10.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = accent,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -789,17 +847,12 @@ private fun MilestoneDetailDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(accent.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = milestone.category.iconVector(),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Text(text = milestone.badgeEmoji, fontSize = 24.sp)
                     }
 
                     Spacer(modifier = Modifier.width(12.dp))
@@ -820,21 +873,22 @@ private fun MilestoneDetailDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                val statusAccent = if (milestone.isUnlocked) reachedAccent else accent
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                    color = statusAccent.copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, statusAccent.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
                             text = if (milestone.isUnlocked) "DATE REACHED" else "ESTIMATED DATE",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp,
                                 fontSize = 10.sp
                             ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = statusAccent
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -855,7 +909,7 @@ private fun MilestoneDetailDialog(
                             Text(
                                 text = "$eta · ${String.format(Locale.US, "%.1f%% elapsed", milestone.progress * 100f)}",
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = statusAccent
                             )
                         }
                     }
@@ -893,6 +947,10 @@ private fun MilestoneDetailDialog(
 
                 Button(
                     onClick = onShare,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = buttonContentColor
+                    ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .weight(1.3f)
@@ -900,20 +958,12 @@ private fun MilestoneDetailDialog(
                 ) {
                     Icon(imageVector = Icons.Rounded.Share, contentDescription = "Share", modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "Share", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(text = "Share", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         },
         dismissButton = null
     )
-}
-
-private fun MilestoneCategory.iconVector(): ImageVector = when (this) {
-    MilestoneCategory.TIME_GIANTS -> Icons.Rounded.Schedule
-    MilestoneCategory.BIOLOGICAL -> Icons.Rounded.FavoriteBorder
-    MilestoneCategory.COSMIC_LUNAR -> Icons.Rounded.Public
-    MilestoneCategory.ANNIVERSARY -> Icons.Rounded.Cake
-    MilestoneCategory.ALL -> Icons.Rounded.Schedule
 }
 
 private fun shareMilestone(context: android.content.Context, milestone: LifeMilestone) {
@@ -925,7 +975,7 @@ private fun shareMilestone(context: android.content.Context, milestone: LifeMile
     }
 
     val shareText = """
-        ${milestone.title} (${milestone.subtitle})
+        ${milestone.badgeEmoji} ${milestone.title} (${milestone.subtitle})
         $statusText
         
         Tracked with AgeClock

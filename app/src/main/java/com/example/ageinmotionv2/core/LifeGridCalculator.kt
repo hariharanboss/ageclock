@@ -1,6 +1,7 @@
 package com.example.ageinmotionv2.core
 
 import androidx.compose.ui.graphics.Color
+import com.example.ageinmotionv2.ui.theme.DualColor
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.max
@@ -14,12 +15,48 @@ object LifeGridCalculator {
     val DEFAULT_TARGET_YEARS = 90
 
     val ERAS = listOf(
-        LifeEra("Childhood & Wonder", 0..12, Color(0xFF06D6A0), "Formative years, play, learning the world"),
-        LifeEra("Youth & Discovery", 13..19, Color(0xFF118AB2), "Adolescence, identity, self-discovery"),
-        LifeEra("Early Adulthood", 20..29, Color(0xFF7209B7), "Independence, ambition, career beginnings"),
-        LifeEra("Prime & Building", 30..49, Color(0xFFF72585), "Deepening relationships, building legacy"),
-        LifeEra("Mastery & Harvest", 50..69, Color(0xFFFF9F1C), "Maturity, wisdom, mentoring others"),
-        LifeEra("Legacy & Reflection", 70..100, Color(0xFFE63946), "Gratitude, reflection, enduring impact")
+        LifeEra(
+            name = "Childhood",
+            ageRange = 0..12,
+            color = Color(0xFF34D399),
+            palette = DualColor(dark = Color(0xFF34D399), light = Color(0xFF059669)),
+            description = "Formative years, play, learning the world"
+        ),
+        LifeEra(
+            name = "Adolescence",
+            ageRange = 13..19,
+            color = Color(0xFF38BDF8),
+            palette = DualColor(dark = Color(0xFF38BDF8), light = Color(0xFF0284C7)),
+            description = "Teen years, identity, and self-discovery"
+        ),
+        LifeEra(
+            name = "Early Adulthood",
+            ageRange = 20..29,
+            color = Color(0xFF818CF8),
+            palette = DualColor(dark = Color(0xFF818CF8), light = Color(0xFF4F46E5)),
+            description = "Independence, early career, new foundations"
+        ),
+        LifeEra(
+            name = "Prime Years",
+            ageRange = 30..49,
+            color = Color(0xFFFB7185),
+            palette = DualColor(dark = Color(0xFFFB7185), light = Color(0xFFE11D48)),
+            description = "Deepening commitments, family, and craft"
+        ),
+        LifeEra(
+            name = "Mastery",
+            ageRange = 50..69,
+            color = Color(0xFFFBBF24),
+            palette = DualColor(dark = Color(0xFFFBBF24), light = Color(0xFFD97706)),
+            description = "Perspective, mentorship, and peak craft"
+        ),
+        LifeEra(
+            name = "Legacy",
+            ageRange = 70..100,
+            color = Color(0xFF2DD4BF),
+            palette = DualColor(dark = Color(0xFF2DD4BF), light = Color(0xFF0D9488)),
+            description = "Stewardship, reflection, and passing wisdom on"
+        )
     )
 
     fun getEraForAge(age: Int): LifeEra {
@@ -54,9 +91,6 @@ object LifeGridCalculator {
         )
     }
 
-    /**
-     * Compute approximate calendar date range for a specific week in an age year.
-     */
     fun getWeekDateRange(birthDate: LocalDate, age: Int, weekIndex: Int): Pair<LocalDate, LocalDate> {
         val birthdayForAge = birthDate.plusYears(age.toLong())
         val weekStart = birthdayForAge.plusDays(weekIndex * 7L)
@@ -69,6 +103,7 @@ data class LifeEra(
     val name: String,
     val ageRange: IntRange,
     val color: Color,
+    val palette: DualColor,
     val description: String
 )
 

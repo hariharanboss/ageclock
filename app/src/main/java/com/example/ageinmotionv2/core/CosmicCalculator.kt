@@ -1,5 +1,7 @@
 package com.example.ageinmotionv2.core
 
+import androidx.compose.ui.graphics.Color
+import com.example.ageinmotionv2.ui.theme.DualColor
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -9,36 +11,34 @@ import kotlin.math.PI
 import kotlin.math.cos
 
 /**
- * Calculations for biological vitality and cosmic metrics.
+ * Calculations for biological vitality, planetary ages, lunar cycle, and cosmic travel metrics.
  */
 object CosmicCalculator {
 
-    // Speeds in km/s
+    // Astrophysical velocities in km/s (NASA planetary & galactic fact sheets)
     private const val EARTH_ORBITAL_SPEED_KMS = 29.78
     private const val SOLAR_SYSTEM_GALACTIC_SPEED_KMS = 230.0
-    private const val EARTH_ROTATION_SPEED_KMS = 0.4651 // Equator ~1674 km/h
+    private const val EARTH_ROTATION_SPEED_KMS = 0.4651 // Equatorial surface ~1,674 km/h
+    const val AU_IN_KM = 149_597_870.7
+    const val LIGHT_HOUR_KM = 1_079_252_848.8
 
-    // Biological averages
+    // Biological physiological averages
     private const val AVG_HEART_RATE_BPM = 80.0
     private const val AVG_RESPIRATION_RATE_BPM = 16.0
     private const val AVG_BLINKS_PER_MINUTE = 17.5
-    private const val SLEEP_RATIO = 1.0 / 3.0 // 8 hours per 24 hours
+    private const val SLEEP_RATIO = 1.0 / 3.0 // ~8 hours per 24 hours
 
-    // Planetary orbital periods in Earth years
     val PLANETS = listOf(
-        PlanetInfo("Mercury", "☿", 0.2408467, "88 Earth days", "Closest to the Sun, scorching and fast"),
-        PlanetInfo("Venus", "♀", 0.61519726, "225 Earth days", "Hottest planet, thick glowing atmosphere"),
-        PlanetInfo("Earth", "♁", 1.0, "365.25 days", "Your home world in the Goldilocks zone"),
-        PlanetInfo("Mars", "♂", 1.8808476, "687 Earth days", "The Red Planet, next frontier"),
-        PlanetInfo("Jupiter", "♃", 11.862615, "11.9 Earth years", "King of planets, giant gas sphere"),
-        PlanetInfo("Saturn", "♄", 29.447498, "29.5 Earth years", "The jewel of the solar system with iconic rings"),
-        PlanetInfo("Uranus", "⛢", 84.016846, "84 Earth years", "The tilted icy giant"),
-        PlanetInfo("Neptune", "♆", 164.79132, "165 Earth years", "Deep azure winds and distant voyager")
+        PlanetInfo("Mercury", "☿", 0.2408467, "88d orbit", "Shortest solar year", DualColor(Color(0xFFA1A1AA), Color(0xFF52525B)), false),
+        PlanetInfo("Venus", "♀", 0.61519726, "225d orbit", "Thick cloud canopy", DualColor(Color(0xFFFDE68A), Color(0xFFB45309)), false),
+        PlanetInfo("Earth", "♁", 1.0, "365.25d", "Solar baseline", DualColor(Color(0xFF38BDF8), Color(0xFF0284C7)), false),
+        PlanetInfo("Mars", "♂", 1.8808476, "687d orbit", "Red iron oxide crust", DualColor(Color(0xFFFB7185), Color(0xFFBE123C)), false),
+        PlanetInfo("Jupiter", "♃", 11.862615, "11.9y orbit", "Largest gas giant", DualColor(Color(0xFFFBBF24), Color(0xFFD97706)), false),
+        PlanetInfo("Saturn", "♄", 29.447498, "29.5y orbit", "Ringed gas giant", DualColor(Color(0xFFFCD34D), Color(0xFFB45309)), true),
+        PlanetInfo("Uranus", "⛢", 84.016846, "84y orbit", "98-degree axial tilt", DualColor(Color(0xFF67E8F9), Color(0xFF0E7490)), false),
+        PlanetInfo("Neptune", "♆", 164.79132, "165y orbit", "Outermost major planet", DualColor(Color(0xFF818CF8), Color(0xFF4338CA)), false)
     )
 
-    /**
-     * Compute real-time cosmic and biological data.
-     */
     fun calculateCosmicStats(
         birthDateTime: LocalDateTime,
         now: ZonedDateTime = ZonedDateTime.now()
@@ -89,12 +89,9 @@ object CosmicCalculator {
     }
 
     /**
-     * Calculates the Moon Phase and Illumination for a given calendar date.
-     * Uses the astronomical synodic lunar cycle of 29.53058867 days
-     * anchored at known Reference New Moon (Jan 6, 2000, 18:14 UTC).
+     * Astronomical synodic lunar cycle (29.53058867 days) anchored at New Moon Jan 6, 2000 18:14 UTC.
      */
     fun calculateMoonPhase(date: LocalDate): MoonPhaseInfo {
-        // Julian Day Number approximation
         val year = date.year
         val month = date.monthValue
         val day = date.dayOfMonth
@@ -105,12 +102,10 @@ object CosmicCalculator {
 
         val jdn = day + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32045
 
-        // Days since reference new moon (Jan 6 2000 = JDN 2451549.5)
         val daysSinceNewMoon = (jdn - 2451549.5)
         val synodicMonth = 29.53058867
         val phaseNormalized = ((daysSinceNewMoon % synodicMonth) + synodicMonth) % synodicMonth
 
-        // Illumination percentage from phase angle (0.0 to 1.0)
         val phaseAngle = (phaseNormalized / synodicMonth) * 2 * PI
         val illuminationFraction = (1.0 - cos(phaseAngle)) / 2.0
         val illuminationPercent = (illuminationFraction * 100).toInt().coerceIn(0, 100)
@@ -119,47 +114,47 @@ object CosmicCalculator {
             in 0.0..1.84 -> Triple(
                 "New Moon",
                 "🌑",
-                "A clean slate and quiet beginnings under the dark sky."
+                "Aligned between Earth and the Sun; the Earth-facing side sat in shadow."
             )
             in 1.84..5.53 -> Triple(
                 "Waxing Crescent",
                 "🌒",
-                "A delicate sliver of light growing in optimism and intention."
+                "A narrow sunlit crescent on the right limb, brightening each evening."
             )
             in 5.53..9.22 -> Triple(
                 "First Quarter",
                 "🌓",
-                "Half in shadow, half in radiance — poise, balance, and momentum."
+                "Right half illuminated, reaching quadrature at 90° east of the Sun."
             )
             in 9.22..12.92 -> Triple(
                 "Waxing Gibbous",
                 "🌔",
-                "Almost full, radiating power, growth, and anticipation."
+                "Over half lit on the right side, approaching full opposition."
             )
             in 12.92..16.61 -> Triple(
                 "Full Moon",
                 "🌕",
-                "Maximum brilliance and illumination at peak cosmic radiance."
+                "Directly opposite the Sun with the lunar disc fully illuminated."
             )
             in 16.61..20.30 -> Triple(
                 "Waning Gibbous",
                 "🌖",
-                "Harvesting wisdom, sharing gifts, and gentle gratitude."
+                "Left side mostly lit as the Moon recedes from full opposition."
             )
             in 20.30..23.99 -> Triple(
                 "Third Quarter",
                 "🌗",
-                "Reflection, letting go, and steady inner clarity."
+                "Left half illuminated at 90° west of the Sun before morning."
             )
             in 23.99..27.68 -> Triple(
                 "Waning Crescent",
                 "🌘",
-                "A quiet twilight sliver preparing for rebirth and peace."
+                "A thin crescent lit on the left limb ahead of the next new moon."
             )
             else -> Triple(
                 "New Moon",
                 "🌑",
-                "A clean slate and quiet beginnings under the dark sky."
+                "Aligned between Earth and the Sun; the Earth-facing side sat in shadow."
             )
         }
 
@@ -178,7 +173,9 @@ data class PlanetInfo(
     val symbol: String,
     val orbitalPeriodYears: Double,
     val orbitalPeriodDescription: String,
-    val tagLine: String
+    val tagLine: String,
+    val palette: DualColor,
+    val hasRing: Boolean
 )
 
 data class PlanetAge(

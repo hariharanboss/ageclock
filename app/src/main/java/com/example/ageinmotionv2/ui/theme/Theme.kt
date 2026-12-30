@@ -6,7 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -58,6 +60,17 @@ private val LightColorScheme = lightColorScheme(
     outlineVariant = Color(0xFFD2D0C8)
 )
 
+val LocalIsDarkTheme = compositionLocalOf { false }
+
+data class DualColor(val dark: Color, val light: Color) {
+    @Composable
+    fun resolve(): Color = if (LocalIsDarkTheme.current) dark else light
+}
+
+@Composable
+fun adaptiveAccent(darkColor: Color, lightColor: Color): Color =
+    if (LocalIsDarkTheme.current) darkColor else lightColor
+
 @Composable
 fun AgeInMotionV2Theme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -78,9 +91,11 @@ fun AgeInMotionV2Theme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }
