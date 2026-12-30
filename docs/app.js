@@ -2,7 +2,55 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ────────────────────────────────────────────────────────────
-  // 1. ENTRANCE & SCROLL REVEAL ANIMATIONS
+  // 1. LIGHT / DARK THEME TOGGLE & PERSISTENCE
+  // ────────────────────────────────────────────────────────────
+  const rootEl = document.documentElement;
+  const themeToggleBtn = document.getElementById("theme-toggle");
+  const themeLabelEl = document.getElementById("theme-label");
+  const metaThemeColor = document.getElementById("meta-theme-color");
+
+  function applyTheme(theme, persist = false) {
+    rootEl.setAttribute("data-theme", theme);
+    if (themeLabelEl) themeLabelEl.textContent = theme === "dark" ? "Dark" : "Light";
+    if (metaThemeColor) metaThemeColor.setAttribute("content", theme === "dark" ? "#050507" : "#f4f3ee");
+    if (persist) {
+      try {
+        localStorage.setItem("ageclock-site-theme", theme);
+      } catch {}
+    }
+  }
+
+  applyTheme(rootEl.getAttribute("data-theme") === "dark" ? "dark" : "light", false);
+
+  themeToggleBtn?.addEventListener("click", () => {
+    const next = rootEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next, true);
+  });
+
+  // ────────────────────────────────────────────────────────────
+  // 2. MOBILE NAVIGATION DRAWER
+  // ────────────────────────────────────────────────────────────
+  const menuToggle = document.getElementById("menu-toggle");
+  const mobileDrawer = document.getElementById("mobile-drawer");
+
+  function closeDrawer() {
+    if (!menuToggle || !mobileDrawer) return;
+    menuToggle.setAttribute("aria-expanded", "false");
+    mobileDrawer.hidden = true;
+  }
+
+  menuToggle?.addEventListener("click", () => {
+    const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
+    menuToggle.setAttribute("aria-expanded", String(!isOpen));
+    if (mobileDrawer) mobileDrawer.hidden = isOpen;
+  });
+
+  document.querySelectorAll(".m-nav-link").forEach((link) => {
+    link.addEventListener("click", closeDrawer);
+  });
+
+  // ────────────────────────────────────────────────────────────
+  // 3. SCROLL PROGRESS & STAGGERED REVEAL ANIMATIONS
   // ────────────────────────────────────────────────────────────
   const scrollFill = document.getElementById("scroll-fill");
 
@@ -15,7 +63,6 @@
   window.addEventListener("scroll", updateScrollBar, { passive: true });
   updateScrollBar();
 
-  // Trigger hero masked lines immediately on first paint
   requestAnimationFrame(() => {
     document.querySelectorAll(".hero .line-inner, .hero .anim-line").forEach((el) => {
       el.classList.add("is-visible");
@@ -33,7 +80,7 @@
           }
         });
       },
-      { threshold: 0.12 }
+      { threshold: 0.1 }
     );
     reveals.forEach((el) => io.observe(el));
   } else {
@@ -41,7 +88,7 @@
   }
 
   // ────────────────────────────────────────────────────────────
-  // 2. SECOND-ORDER SPRING PHYSICS FOR 3D HARDWARE RIGS
+  // 4. SECOND-ORDER SPRING PHYSICS FOR 3D HARDWARE RIGS (DESKTOP + MOBILE)
   // ────────────────────────────────────────────────────────────
   const heroRig = document.getElementById("hero-rig");
   const heroRim = document.getElementById("hero-rim");
@@ -53,8 +100,10 @@
   let my = 0;
 
   window.addEventListener("pointermove", (e) => {
-    mx = (e.clientX / window.innerWidth - 0.5) * 2;
-    my = (e.clientY / window.innerHeight - 0.5) * 2;
+    if (e.pointerType === "mouse") {
+      mx = (e.clientX / window.innerWidth - 0.5) * 2;
+      my = (e.clientY / window.innerHeight - 0.5) * 2;
+    }
   });
 
   function createSpring(init) {
@@ -69,93 +118,123 @@
   }
 
   const heroSpr = {
-    rx: createSpring(5),
-    ry: createSpring(-11),
+    rx: createSpring(4),
+    ry: createSpring(-9),
     ty: createSpring(0)
   };
 
   const studioKeyframes = [
-    { rx: 5, ry: -14, rz: -1.5, sc: 1.0 },
-    { rx: -4, ry: 15, rz: 1.5, sc: 1.02 },
+    { rx: 5, ry: -13, rz: -1.4, sc: 1.0 },
+    { rx: -4, ry: 14, rz: 1.4, sc: 1.02 },
     { rx: 6, ry: -10, rz: -1, sc: 1.01 },
-    { rx: 3, ry: 13, rz: 1, sc: 1.02 },
-    { rx: 0, ry: 0, rz: 0, sc: 1.04 }
+    { rx: 3, ry: 12, rz: 1, sc: 1.02 },
+    { rx: 0, ry: 0, rz: 0, sc: 1.03 }
   ];
 
   const studioSpr = {
     rx: createSpring(5),
-    ry: createSpring(-14),
-    rz: createSpring(-1.5),
+    ry: createSpring(-13),
+    rz: createSpring(-1.4),
     sc: createSpring(1.0)
   };
 
   const lerp = (a, b, t) => a + (b - a) * t;
+  let activeStep = 0;
 
   function tickPhysics() {
     if (!reducedMotion) {
-      // Hero rig reacts to pointer + gentle scroll lift
+      const isMobile = window.innerWidth <= 960;
+
+      // Hero phone: pointer + scroll-linked 3D tilt on both desktop and mobile
       if (heroRig) {
-        const scrollShift = Math.min(window.scrollY / 600, 1);
-        const rx = stepSpring(heroSpr.rx, 5 - my * 4.5 + scrollShift * 5);
-        const ry = stepSpring(heroSpr.ry, -11 + mx * 7.5);
-        const ty = stepSpring(heroSpr.ty, scrollShift * -24);
+        const scrollShift = Math.min(window.scrollY / 520, 1);
+        const rxTarget = (isMobile ? 2 : 5) - my * 4.5 + scrollShift * 6;
+        const ryTarget = (isMobile ? -5 + scrollShift * 10 : -9 + mx * 7.5);
+        const tyTarget = scrollShift * (isMobile ? -12 : -22);
+
+        const rx = stepSpring(heroSpr.rx, rxTarget);
+        const ry = stepSpring(heroSpr.ry, ryTarget);
+        const ty = stepSpring(heroSpr.ty, tyTarget);
+
         heroRig.style.transform = `translateY(${ty.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
         if (heroRim) {
-          heroRim.style.background = `linear-gradient(${(120 + ry * 2.2).toFixed(0)}deg, rgba(255,255,255,0.1) 0%, transparent 32%)`;
+          heroRim.style.background = `linear-gradient(${(120 + ry * 2.2).toFixed(0)}deg, rgba(255,255,255,0.1) 0%, transparent 34%)`;
         }
       }
 
-      // Studio 3D walkthrough rig
-      if (studioBand && studioRig && window.innerWidth > 960) {
-        const rect = studioBand.getBoundingClientRect();
-        const total = Math.max(studioBand.offsetHeight - window.innerHeight, 1);
-        const p = Math.min(Math.max(-rect.top / total, 0), 1);
+      // Studio 3D rig: scroll-driven on desktop, active-step keyframe spring on mobile
+      if (studioBand && studioRig) {
+        let tgtRx = 0;
+        let tgtRy = 0;
+        let tgtRz = 0;
+        let tgtSc = 1;
 
-        const maxIdx = studioKeyframes.length - 1;
-        const scaled = p * maxIdx;
-        const i0 = Math.min(Math.floor(scaled), maxIdx);
-        const i1 = Math.min(i0 + 1, maxIdx);
-        const t = scaled - i0;
-        const ease = t * t * (3 - 2 * t);
+        if (!isMobile) {
+          const rect = studioBand.getBoundingClientRect();
+          const total = Math.max(studioBand.offsetHeight - window.innerHeight, 1);
+          const p = Math.min(Math.max(-rect.top / total, 0), 1);
 
-        const k0 = studioKeyframes[i0];
-        const k1 = studioKeyframes[i1];
+          const maxIdx = studioKeyframes.length - 1;
+          const scaled = p * maxIdx;
+          const i0 = Math.min(Math.floor(scaled), maxIdx);
+          const i1 = Math.min(i0 + 1, maxIdx);
+          const t = scaled - i0;
+          const ease = t * t * (3 - 2 * t);
 
-        const rx = stepSpring(studioSpr.rx, lerp(k0.rx, k1.rx, ease) - my * 3.5);
-        const ry = stepSpring(studioSpr.ry, lerp(k0.ry, k1.ry, ease) + mx * 5.5);
-        const rz = stepSpring(studioSpr.rz, lerp(k0.rz, k1.rz, ease));
-        const sc = stepSpring(studioSpr.sc, lerp(k0.sc, k1.sc, ease));
+          const k0 = studioKeyframes[i0];
+          const k1 = studioKeyframes[i1];
+
+          tgtRx = lerp(k0.rx, k1.rx, ease) - my * 3.5;
+          tgtRy = lerp(k0.ry, k1.ry, ease) + mx * 5.5;
+          tgtRz = lerp(k0.rz, k1.rz, ease);
+          tgtSc = lerp(k0.sc, k1.sc, ease);
+        } else {
+          const rect = studioBand.getBoundingClientRect();
+          const scrollTilt = Math.max(-6, Math.min(6, (rect.top / window.innerHeight) * 6));
+          const k = studioKeyframes[activeStep];
+          tgtRx = k.rx * 0.5 + scrollTilt;
+          tgtRy = k.ry * 0.45;
+          tgtRz = k.rz * 0.5;
+          tgtSc = 1.0;
+        }
+
+        const rx = stepSpring(studioSpr.rx, tgtRx);
+        const ry = stepSpring(studioSpr.ry, tgtRy);
+        const rz = stepSpring(studioSpr.rz, tgtRz);
+        const sc = stepSpring(studioSpr.sc, tgtSc);
 
         studioRig.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
         if (studioRim) {
           studioRim.style.background = `linear-gradient(${(120 + ry * 2.4).toFixed(0)}deg, rgba(255,255,255,0.1) 0%, transparent 34%)`;
         }
-      } else if (studioRig) {
-        studioRig.style.transform = "none";
       }
     }
     requestAnimationFrame(tickPhysics);
   }
   requestAnimationFrame(tickPhysics);
 
-  // Studio step observer
+  // Studio step observer + mobile tabs + touch swipe
   const steps = Array.from(document.querySelectorAll(".studio-step"));
   const slides = Array.from(document.querySelectorAll(".studio-slide"));
   const dots = Array.from(document.querySelectorAll(".s-dot"));
-  let activeStep = 0;
+  const mobileStepTabs = Array.from(document.querySelectorAll(".m-step-tab"));
+  const studioTouchArea = document.getElementById("studio-touch-area");
+
   let ignoreObserverUntil = 0;
 
   function setStep(idx) {
-    if (idx === activeStep && slides[idx]?.classList.contains("is-active")) return;
-    activeStep = idx;
-    steps.forEach((s, i) => s.classList.toggle("is-active", i === idx));
-    slides.forEach((sl, i) => sl.classList.toggle("is-active", i === idx));
-    dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
+    const safeIdx = ((idx % steps.length) + steps.length) % steps.length;
+    if (safeIdx === activeStep && slides[safeIdx]?.classList.contains("is-active")) return;
+    activeStep = safeIdx;
+    steps.forEach((s, i) => s.classList.toggle("is-active", i === safeIdx));
+    slides.forEach((sl, i) => sl.classList.toggle("is-active", i === safeIdx));
+    dots.forEach((d, i) => d.classList.toggle("is-active", i === safeIdx));
+    mobileStepTabs.forEach((tb, i) => tb.classList.toggle("is-active", i === safeIdx));
   }
 
   const stepObs = new IntersectionObserver(
     (entries) => {
-      if (performance.now() < ignoreObserverUntil) return;
+      if (window.innerWidth <= 960 || performance.now() < ignoreObserverUntil) return;
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           setStep(Number(entry.target.dataset.step || 0));
@@ -166,16 +245,32 @@
   );
   steps.forEach((s) => stepObs.observe(s));
   steps.forEach((s, idx) => s.addEventListener("click", () => setStep(idx)));
+  mobileStepTabs.forEach((tb, idx) => tb.addEventListener("click", () => setStep(idx)));
   dots.forEach((d, idx) => {
     d.addEventListener("click", () => {
       ignoreObserverUntil = performance.now() + 650;
       setStep(idx);
-      steps[idx]?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (window.innerWidth > 960) {
+        steps[idx]?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
     });
   });
 
+  if (studioTouchArea) {
+    let sx = 0;
+    studioTouchArea.addEventListener("touchstart", (e) => {
+      sx = e.touches[0].clientX;
+    }, { passive: true });
+    studioTouchArea.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) > 40) {
+        setStep(activeStep + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
+  }
+
   // ────────────────────────────────────────────────────────────
-  // 3. ANALOG DIAL TICKS & 20 FPS CHRONOMETER MATH
+  // 5. ANALOG DIAL TICKS & 20 FPS CHRONOMETER MATH
   // ────────────────────────────────────────────────────────────
   const dialTicksGroup = document.getElementById("dial-ticks");
   const dialHand = document.getElementById("dial-hand");
@@ -191,12 +286,14 @@
       line.setAttribute("y1", (40 + Math.sin(a) * r1).toFixed(2));
       line.setAttribute("x2", (40 + Math.cos(a) * r2).toFixed(2));
       line.setAttribute("y2", (40 + Math.sin(a) * r2).toFixed(2));
-      line.setAttribute("stroke", major ? "#57575f" : "#c5c2b8");
+      line.setAttribute("stroke", major ? "#787882" : "#a8a8b0");
+      line.setAttribute("stroke-opacity", major ? "0.85" : "0.4");
       line.setAttribute("stroke-width", major ? "1.3" : "0.8");
       dialTicksGroup.appendChild(line);
     }
   }
 
+  const heroReadoutWrap = document.getElementById("hero-readout-wrap");
   const heroMainEl = document.getElementById("hero-live-main");
   const heroSubEl = document.getElementById("hero-face-sub");
   const heroUnitEl = document.getElementById("hero-face-unit");
@@ -209,6 +306,10 @@
       heroFace = btn.dataset.heroFace;
       if (heroMainEl) {
         heroMainEl.classList.toggle("is-compact", heroFace !== "decimal");
+      }
+      if (heroReadoutWrap) {
+        heroReadoutWrap.classList.add("is-switching");
+        setTimeout(() => heroReadoutWrap.classList.remove("is-switching"), 180);
       }
     });
   });
@@ -331,7 +432,6 @@
   function tickClocks() {
     const now = new Date();
 
-    // Smooth analog second hand
     if (dialHand) {
       const secAngle = (now.getSeconds() + now.getMilliseconds() / 1000) * 6;
       dialHand.setAttribute("transform", `rotate(${secAngle.toFixed(2)} 40 40)`);
@@ -369,7 +469,7 @@
   setInterval(tickClocks, 50);
 
   // ────────────────────────────────────────────────────────────
-  // 4. DRAGGABLE SCREEN FILMSTRIP & LIGHTBOX
+  // 6. DRAGGABLE SCREEN FILMSTRIP & LIGHTBOX (WITH PREV/NEXT)
   // ────────────────────────────────────────────────────────────
   const screenItems = [
     { src: "screenshots/setup.png", title: "01 · Setup" },
@@ -391,8 +491,14 @@
   const lightboxImg = document.getElementById("lightbox-img");
   const lightboxCap = document.getElementById("lightbox-caption");
   const lightboxClose = document.getElementById("lightbox-close");
+  const lightboxPrev = document.getElementById("lightbox-prev");
+  const lightboxNext = document.getElementById("lightbox-next");
 
-  function openLightbox(item) {
+  let lightboxIdx = 0;
+
+  function showLightboxAt(idx) {
+    lightboxIdx = ((idx % screenItems.length) + screenItems.length) % screenItems.length;
+    const item = screenItems[lightboxIdx];
     if (!lightbox || !lightboxImg || !lightboxCap) return;
     lightboxImg.src = item.src;
     lightboxImg.alt = item.title;
@@ -405,11 +511,18 @@
   }
 
   lightboxClose?.addEventListener("click", closeLightbox);
+  lightboxPrev?.addEventListener("click", () => showLightboxAt(lightboxIdx - 1));
+  lightboxNext?.addEventListener("click", () => showLightboxAt(lightboxIdx + 1));
   lightbox?.addEventListener("click", (e) => {
     if (e.target === lightbox) closeLightbox();
   });
+
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeLightbox();
+    if (lightbox && !lightbox.hidden) {
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") showLightboxAt(lightboxIdx - 1);
+      if (e.key === "ArrowRight") showLightboxAt(lightboxIdx + 1);
+    }
   });
 
   if (track) {
@@ -418,7 +531,7 @@
     let startX = 0;
     let scrollStart = 0;
 
-    screenItems.forEach((item) => {
+    screenItems.forEach((item, idx) => {
       const fig = document.createElement("figure");
       fig.className = "strip-item";
 
@@ -439,13 +552,14 @@
       fig.appendChild(cap);
 
       fig.addEventListener("click", () => {
-        if (!dragged) openLightbox(item);
+        if (!dragged) showLightboxAt(idx);
       });
 
       track.appendChild(fig);
     });
 
     track.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse") return;
       isDown = true;
       dragged = false;
       startX = e.pageX;
@@ -467,15 +581,15 @@
     });
 
     prevBtn?.addEventListener("click", () => {
-      track.scrollBy({ left: -280, behavior: "smooth" });
+      track.scrollBy({ left: -260, behavior: "smooth" });
     });
     nextBtn?.addEventListener("click", () => {
-      track.scrollBy({ left: 280, behavior: "smooth" });
+      track.scrollBy({ left: 260, behavior: "smooth" });
     });
   }
 
   // ────────────────────────────────────────────────────────────
-  // 5. COPY TOAST + GITHUB LATEST RELEASE HYDRATION
+  // 7. COPY TOAST + GITHUB LATEST RELEASE HYDRATION
   // ────────────────────────────────────────────────────────────
   const toastEl = document.getElementById("toast");
   let toastTimer = null;

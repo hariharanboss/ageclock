@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f4f3ee" />
+  <meta name="theme-color" id="meta-theme-color" content="#f4f3ee" />
   <title>AgeClock — Live Age Counter for Android</title>
   <meta
     name="description"
@@ -16,6 +16,16 @@
   />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://hariharanboss.github.io/ageclock/" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ageclock-site-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -25,10 +35,10 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Subtle paper grain texture -->
+  <!-- Subtle tactile grain -->
   <div class="grain-overlay" aria-hidden="true"></div>
 
-  <!-- Minimal top scroll hairline -->
+  <!-- Top scroll progress hairline -->
   <div class="scroll-hairline" aria-hidden="true">
     <div id="scroll-fill" class="scroll-fill"></div>
   </div>
@@ -50,6 +60,22 @@
       </nav>
 
       <div class="topbar-right">
+        <button
+          type="button"
+          class="theme-toggle"
+          id="theme-toggle"
+          aria-label="Toggle dark and light theme"
+          title="Switch light / dark theme"
+        >
+          <svg class="ico-theme ico-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 16a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1zm9-7a1 1 0 0 1 1 1 1 1 0 0 1-1 1h-2a1 1 0 1 1 0-2h2zM5 12a1 1 0 0 1 0 2H3a1 1 0 1 1 0-2h2zm13.36-6.36a1 1 0 0 1 0 1.41l-1.41 1.42a1 1 0 1 1-1.42-1.42l1.42-1.41a1 1 0 0 1 1.41 0zM7.05 16.95a1 1 0 0 1 0 1.41l-1.41 1.42a1 1 0 1 1-1.42-1.42l1.42-1.41a1 1 0 0 1 1.41 0zm11.31 1.41a1 1 0 0 1-1.41 0l-1.42-1.41a1 1 0 1 1 1.42-1.42l1.41 1.42a1 1 0 0 1 0 1.41zM7.05 7.05a1 1 0 0 1-1.41 0L4.22 5.64A1 1 0 0 1 5.64 4.22l1.41 1.42a1 1 0 0 1 0 1.41z"/>
+          </svg>
+          <svg class="ico-theme ico-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+          </svg>
+          <span class="theme-label mono" id="theme-label">Light</span>
+        </button>
+
         <a
           href="https://github.com/hariharanboss/ageclock"
           target="_blank"
@@ -59,13 +85,36 @@
           GitHub ↗
         </a>
         <a href="#download" class="cta-pill">Get APK</a>
+
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menu-toggle"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+          aria-label="Open navigation menu"
+        >
+          <span></span>
+          <span></span>
+        </button>
       </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-drawer" id="mobile-drawer" hidden>
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <a href="#showcase" class="m-nav-link">Walkthrough</a>
+        <a href="#try-it" class="m-nav-link">Live Demo</a>
+        <a href="#screens" class="m-nav-link">Screens</a>
+        <a href="#download" class="m-nav-link">Download APK</a>
+        <a href="https://github.com/hariharanboss/ageclock" target="_blank" rel="noopener noreferrer" class="m-nav-link">GitHub Repository ↗</a>
+      </nav>
     </div>
   </header>
 
   <main id="top">
     <!-- ═══════════════════════════════════════════════════════
-         HERO — WARM PAPER EDITORIAL + PHYSICAL OLED HARDWARE
+         HERO — ADAPTIVE DAYLIGHT / OLED + HARDWARE PHONE
     ═══════════════════════════════════════════════════════ -->
     <section class="hero">
       <div class="wrap hero-grid">
@@ -118,13 +167,13 @@
               <div class="hw-btn hw-pwr"></div>
               <div class="punch-cam"></div>
 
-              <div class="oled-screen hero-oled">
+              <div class="oled-screen hero-oled" id="hero-oled-screen">
                 <div class="oled-header">
                   <span>AgeClock</span>
                   <span class="oled-live mono">20 FPS</span>
                 </div>
 
-                <div class="oled-center">
+                <div class="oled-center" id="hero-readout-wrap">
                   <div class="oled-face-label mono" id="hero-face-sub">DECIMAL YEARS</div>
                   <div class="oled-digits mono" id="hero-live-main">26.995586461</div>
                   <div class="oled-unit mono" id="hero-face-unit">YEARS ON EARTH</div>
@@ -146,12 +195,21 @@
     </section>
 
     <!-- ═══════════════════════════════════════════════════════
-         STARK OLED STUDIO BAND — 3D SCROLL WALKTHROUGH
+         WALKTHROUGH BAND — DESKTOP SCROLL + MOBILE INTERACTIVE STAGE
     ═══════════════════════════════════════════════════════ -->
     <section id="showcase" class="studio-band">
       <div class="wrap studio-top">
         <h2 class="studio-title reveal">Five ways to read time passing.</h2>
-        <p class="studio-sub reveal">Scroll through each view — captured directly from the Android build.</p>
+        <p class="studio-sub reveal">Scroll or tap through each view — captured directly from the Android build.</p>
+      </div>
+
+      <!-- Mobile quick step bar (visible on <= 960px) -->
+      <div class="wrap mobile-step-tabs" id="mobile-step-tabs" role="tablist" aria-label="Walkthrough steps">
+        <button type="button" class="m-step-tab is-active" data-mstep="0">01 Clock</button>
+        <button type="button" class="m-step-tab" data-mstep="1">02 Widget</button>
+        <button type="button" class="m-step-tab" data-mstep="2">03 Cosmic</button>
+        <button type="button" class="m-step-tab" data-mstep="3">04 Grid</button>
+        <button type="button" class="m-step-tab" data-mstep="4">05 Stories</button>
       </div>
 
       <div class="wrap studio-grid">
@@ -225,7 +283,7 @@
                 <div class="hw-btn hw-pwr"></div>
                 <div class="punch-cam"></div>
 
-                <div class="oled-screen">
+                <div class="oled-screen" id="studio-touch-area">
                   <img src="screenshots/clock_decimal.png" alt="Decimal Years clock face" class="studio-slide is-active" data-slide="0" />
                   <img src="screenshots/widget.png" alt="Home screen widget" class="studio-slide" data-slide="1" />
                   <img src="screenshots/cosmic.png" alt="Cosmic and biological stats" class="studio-slide" data-slide="2" />
@@ -260,12 +318,11 @@
         <div class="console-box reveal">
           <div class="console-left">
             <div class="console-dial-row">
-              <!-- Live smooth analog sweep dial -->
               <svg class="analog-dial" viewBox="0 0 80 80" aria-hidden="true">
-                <circle cx="40" cy="40" r="36" fill="none" stroke="#d8d6ce" stroke-width="1" />
+                <circle class="dial-ring" cx="40" cy="40" r="36" fill="none" stroke-width="1" />
                 <g id="dial-ticks"></g>
                 <line id="dial-hand" x1="40" y1="44" x2="40" y2="12" stroke="#e04819" stroke-width="1.5" stroke-linecap="round" />
-                <circle cx="40" cy="40" r="2.5" fill="#111113" />
+                <circle class="dial-hub" cx="40" cy="40" r="2.5" />
               </svg>
               <div class="console-dob-field">
                 <label for="sim-dob" class="mono">BIRTH DATE (LOCAL ONLY)</label>
@@ -333,7 +390,7 @@
       <div class="wrap filmstrip-head">
         <div class="reveal">
           <h2>All ten screens.</h2>
-          <p>Drag horizontally or click any screen to inspect full resolution.</p>
+          <p>Swipe or drag horizontally, or tap any screen to inspect full resolution.</p>
         </div>
         <div class="filmstrip-nav">
           <button type="button" class="btn-outline btn-compact" id="strip-prev" aria-label="Scroll left">←</button>
@@ -356,8 +413,8 @@
           <p>Signed APK built directly from this repository. Free and open source.</p>
         </div>
 
-        <div class="dl-layout reveal">
-          <div class="dl-main">
+        <div class="dl-layout">
+          <div class="dl-main reveal" style="--stagger: 60ms">
             <div class="dl-title-row">
               <div>
                 <span class="dl-status mono" id="dl-release-tag">LATEST RELEASE · v2.4.4</span>
@@ -429,7 +486,7 @@
             </div>
           </div>
 
-          <div class="dl-side">
+          <div class="dl-side reveal" style="--stagger: 140ms">
             <div class="dl-panel">
               <h4>Quick install</h4>
               <ol class="install-list">
@@ -481,10 +538,14 @@ cd ageclock
     </div>
   </footer>
 
-  <!-- Full-resolution Lightbox -->
+  <!-- Full-resolution Lightbox with Prev/Next -->
   <div id="lightbox" class="lightbox" hidden aria-modal="true" role="dialog">
     <button type="button" class="lightbox-x" id="lightbox-close" aria-label="Close">✕</button>
-    <img id="lightbox-img" src="" alt="" />
+    <div class="lightbox-stage">
+      <button type="button" class="lightbox-arrow" id="lightbox-prev" aria-label="Previous screenshot">←</button>
+      <img id="lightbox-img" src="" alt="" />
+      <button type="button" class="lightbox-arrow" id="lightbox-next" aria-label="Next screenshot">→</button>
+    </div>
     <p id="lightbox-caption" class="mono"></p>
   </div>
 
