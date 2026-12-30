@@ -1,434 +1,398 @@
 (() => {
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ────────────────────────────────────────────────────────────
-  // 1. FULLSCREEN 3D STARFIELD & ORBITAL RINGS CANVAS
+  // 1. HOROLOGICAL DIAL & ESCAPEMENT CANVAS (SCROLL + REAL TIME)
   // ────────────────────────────────────────────────────────────
-  const canvas = document.getElementById("cosmic-canvas");
-  const ctx = canvas.getContext("2d");
+  const dialCanvas = document.getElementById("dial-canvas");
+  const ctx = dialCanvas.getContext("2d");
 
-  let width = 0;
-  let height = 0;
-  let scrollY = window.scrollY || 0;
-  let targetScrollY = scrollY;
-  let mouseX = 0;
-  let mouseY = 0;
+  let vw = 0;
+  let vh = 0;
+  let scrollTarget = window.scrollY || 0;
+  let scrollSmooth = scrollTarget;
+  let pointerX = 0;
+  let pointerY = 0;
 
-  const STAR_COUNT = 240;
-  const stars = Array.from({ length: STAR_COUNT }, () => ({
-    x: (Math.random() - 0.5) * 2400,
-    y: (Math.random() - 0.5) * 2400,
-    z: Math.random() * 1800 + 80,
-    color:
-      Math.random() > 0.82
-        ? "#00e5ff"
-        : Math.random() > 0.65
-          ? "#9d4edd"
-          : Math.random() > 0.5
-            ? "#06d6a0"
-            : "#e6edf7"
-  }));
-
-  function resizeCanvas() {
+  function resizeDial() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    dialCanvas.width = Math.floor(vw * dpr);
+    dialCanvas.height = Math.floor(vh * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+  resizeDial();
+  window.addEventListener("resize", resizeDial);
 
-  resizeCanvas();
-  window.addEventListener("resize", resizeCanvas);
+  function drawHorologyDial() {
+    scrollSmooth += (scrollTarget - scrollSmooth) * 0.085;
+    ctx.clearRect(0, 0, vw, vh);
 
-  function renderCanvas() {
-    scrollY += (targetScrollY - scrollY) * 0.08;
-    const scrollDelta = targetScrollY - scrollY;
-    const speed = prefersReducedMotion ? 0.25 : 0.7 + Math.min(Math.abs(scrollDelta) * 0.08, 12);
+    const cx = vw * 0.72 + pointerX * 14;
+    const cy = vh * 0.48 - scrollSmooth * 0.06 + pointerY * 10;
+    const baseR = Math.min(vw, vh) * 0.56;
+    const now = performance.now();
+    const sweepAngle = reducedMotion ? 0 : (now * 0.00012 + scrollSmooth * 0.0005);
 
-    ctx.clearRect(0, 0, width, height);
-
-    const cx = width * 0.5 + mouseX * 26;
-    const cy = height * 0.5 + mouseY * 18;
-    const fov = 560;
-
-    // Subtle 3D tilted orbital ellipses rotating with scroll
-    const scrollAngle = scrollY * 0.0007;
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(scrollAngle * 0.35);
-    ctx.strokeStyle = "rgba(0, 229, 255, 0.06)";
+    ctx.rotate(sweepAngle);
+
+    // Outer hairline ring
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.ellipse(0, 0, Math.min(width, 900) * 0.45, Math.min(width, 900) * 0.16, 0.28, 0, Math.PI * 2);
+    ctx.arc(0, 0, baseR, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = "rgba(157, 78, 221, 0.07)";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, Math.min(width, 900) * 0.58, Math.min(width, 900) * 0.22, -0.35, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      s.z -= speed;
-      if (s.z <= 12) {
-        s.z = 1880;
-        s.x = (Math.random() - 0.5) * 2400;
-        s.y = (Math.random() - 0.5) * 2400;
-      }
-
-      const scale = fov / s.z;
-      const sx = cx + s.x * scale;
-      const sy = cy + (s.y - scrollY * 0.22) * scale;
-
-      if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) continue;
-
-      const size = Math.max(0.6, (1 - s.z / 1900) * 2.8);
-      const alpha = Math.min(0.95, (1 - s.z / 1900) * 1.15);
-
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = s.color;
+    // 60 watchmaker tick marks
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      const isMajor = i % 5 === 0;
+      const rIn = baseR - (isMajor ? 14 : 6);
+      const rOut = baseR;
+      ctx.strokeStyle = isMajor ? "rgba(255, 255, 255, 0.1)" : "rgba(255, 255, 255, 0.04)";
       ctx.beginPath();
-      ctx.arc(sx, sy, size, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+      ctx.lineTo(Math.cos(a) * rOut, Math.sin(a) * rOut);
+      ctx.stroke();
     }
-    ctx.globalAlpha = 1;
 
-    requestAnimationFrame(renderCanvas);
+    // Inner chronometer ring
+    ctx.strokeStyle = "rgba(255, 77, 0, 0.08)";
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR * 0.68, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+    requestAnimationFrame(drawHorologyDial);
   }
-  requestAnimationFrame(renderCanvas);
+  requestAnimationFrame(drawHorologyDial);
 
   // ────────────────────────────────────────────────────────────
-  // 2. HERO 3D POINTER PARALLAX + SCROLL PROGRESS BAR
+  // 2. REVEAL ANIMATIONS & PROGRESS LINE
   // ────────────────────────────────────────────────────────────
-  const heroTiltCard = document.getElementById("hero-tilt-card");
-  const progressBar = document.getElementById("scroll-progress-bar");
+  const progressFill = document.getElementById("progress-fill");
 
-  window.addEventListener("pointermove", (e) => {
-    mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
-    mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
-
-    if (heroTiltCard && !prefersReducedMotion) {
-      const rx = 6 - mouseY * 7;
-      const ry = -12 + mouseX * 10;
-      heroTiltCard.style.transform = `rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`;
-    }
-  });
-
-  function updateScrollProgress() {
-    targetScrollY = window.scrollY || 0;
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    const pct = maxScroll > 0 ? Math.min(100, (targetScrollY / maxScroll) * 100) : 0;
-    if (progressBar) progressBar.style.width = `${pct.toFixed(2)}%`;
+  function onScroll() {
+    scrollTarget = window.scrollY || 0;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = max > 0 ? Math.min(100, (scrollTarget / max) * 100) : 0;
+    if (progressFill) progressFill.style.width = `${pct.toFixed(2)}%`;
   }
-  window.addEventListener("scroll", updateScrollProgress, { passive: true });
-  updateScrollProgress();
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  const revealEls = document.querySelectorAll(".reveal-up, .reveal-scale");
+  if (!reducedMotion && "IntersectionObserver" in window) {
+    const revObserver = new IntersectionObserver(
+      (entries, obs) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            obs.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.14 }
+    );
+    revealEls.forEach((el) => revObserver.observe(el));
+  } else {
+    revealEls.forEach((el) => el.classList.add("is-revealed"));
+  }
 
   // ────────────────────────────────────────────────────────────
-  // 3. STICKY 3D SCROLL NARRATIVE CHOREOGRAPHY
+  // 3. SPRING-DAMPED 3D RIG PHYSICS (HERO + SCROLL STAGE)
   // ────────────────────────────────────────────────────────────
-  const stageSection = document.getElementById("journey");
-  const phoneRig = document.getElementById("scroll-phone-rig");
-  const chapters = Array.from(document.querySelectorAll(".chapter-card"));
-  const slides = Array.from(document.querySelectorAll(".stage-slide"));
-  const dots = Array.from(document.querySelectorAll(".stage-dot"));
-  const tagAText = document.getElementById("stage-tag-a-text");
-  const tagBText = document.getElementById("stage-tag-b-text");
+  const heroRig = document.getElementById("hero-rig");
+  const heroSpec = document.getElementById("hero-specular");
+  const stageSection = document.getElementById("showcase");
+  const stageRig = document.getElementById("stage-rig");
+  const stageSpec = document.getElementById("stage-specular");
 
-  const chapterKeyframes = [
-    { rx: 6, ry: -16, rz: -1.5, scale: 1.0, tagA: "20 FPS · 50ms", tagB: "9 DECIMALS" },
-    { rx: -4, ry: 15, rz: 1.5, scale: 1.03, tagA: "HOME WIDGET", tagB: "4 THEMES" },
-    { rx: 7, ry: -11, rz: -1, scale: 1.01, tagA: "29.78 km/s ORBIT", tagB: "230 km/s GALAXY" },
-    { rx: 4, ry: 14, rz: 1, scale: 1.02, tagA: "52 WEEKS / YR", tagB: "6 LIFE ERAS" },
-    { rx: 0, ry: 0, rz: 0, scale: 1.05, tagA: "9:16 & 1:1 PNG", tagB: "37+ MILESTONES" }
+  const chapters = Array.from(document.querySelectorAll(".chapter"));
+  const slides = Array.from(document.querySelectorAll(".stage-img"));
+  const railIndicator = document.getElementById("rail-indicator");
+  const stepIndexEl = document.getElementById("stage-step-index");
+  const stepNameEl = document.getElementById("stage-step-name");
+
+  const stepMeta = [
+    { name: "Clock Faces", rx: 5, ry: -14, rz: -1.5, sc: 1.0 },
+    { name: "Home Screen Widget", rx: -3, ry: 14, rz: 1.5, sc: 1.02 },
+    { name: "Cosmic & Vitality", rx: 6, ry: -10, rz: -1, sc: 1.01 },
+    { name: "Life in Weeks", rx: 3, ry: 13, rz: 1, sc: 1.02 },
+    { name: "Milestones & Stories", rx: 0, ry: 0, rz: 0, sc: 1.04 }
   ];
 
-  let activeChapter = 0;
+  let activeStep = 0;
+  let heroState = { rx: 4, ry: -10 };
+  let stageState = { rx: 5, ry: -14, rz: -1.5, sc: 1 };
 
-  function setChapter(idx) {
-    if (idx === activeChapter && slides[idx]?.classList.contains("is-visible")) return;
-    activeChapter = idx;
+  window.addEventListener("pointermove", (e) => {
+    pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
+    pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
+  });
+
+  function setStep(idx) {
+    if (idx === activeStep && slides[idx]?.classList.contains("is-active")) return;
+    activeStep = idx;
     chapters.forEach((c, i) => c.classList.toggle("is-active", i === idx));
-    slides.forEach((s, i) => s.classList.toggle("is-visible", i === idx));
-    dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
-    const kf = chapterKeyframes[idx];
-    if (tagAText) tagAText.textContent = kf.tagA;
-    if (tagBText) tagBText.textContent = kf.tagB;
+    slides.forEach((s, i) => s.classList.toggle("is-active", i === idx));
+
+    if (railIndicator) {
+      railIndicator.style.transform = `translateY(${idx * 72}px)`;
+    }
+    if (stepIndexEl) stepIndexEl.textContent = `0${idx + 1} / 05`;
+    if (stepNameEl) stepNameEl.textContent = stepMeta[idx].name;
   }
 
   function lerp(a, b, t) {
     return a + (b - a) * t;
   }
 
-  function updateStage3D() {
-    if (stageSection && phoneRig && window.innerWidth > 960 && !prefersReducedMotion) {
-      const rect = stageSection.getBoundingClientRect();
-      const totalTravel = Math.max(stageSection.offsetHeight - window.innerHeight, 1);
-      const passed = Math.min(Math.max(-rect.top / totalTravel, 0), 1);
+  function animate3DRigs() {
+    if (!reducedMotion) {
+      // Hero subtle spring tilt
+      if (heroRig) {
+        const targetHeroRx = 4 - pointerY * 5;
+        const targetHeroRy = -10 + pointerX * 8;
+        heroState.rx += (targetHeroRx - heroState.rx) * 0.1;
+        heroState.ry += (targetHeroRy - heroState.ry) * 0.1;
+        heroRig.style.transform = `rotateX(${heroState.rx.toFixed(2)}deg) rotateY(${heroState.ry.toFixed(2)}deg)`;
+        if (heroSpec) {
+          const shift = 115 + heroState.ry * 2;
+          heroSpec.style.background = `linear-gradient(${shift.toFixed(0)}deg, rgba(255,255,255,0.11) 0%, transparent 34%, transparent 72%, rgba(255,255,255,0.04) 100%)`;
+        }
+      }
 
-      const segmentCount = chapterKeyframes.length - 1;
-      const exactIdx = passed * segmentCount;
-      const i0 = Math.min(Math.floor(exactIdx), segmentCount);
-      const i1 = Math.min(i0 + 1, segmentCount);
-      const localT = exactIdx - i0;
-      const eased = localT * localT * (3 - 2 * localT);
+      // Sticky Scroll Stage spring interpolation
+      if (stageSection && stageRig && window.innerWidth > 960) {
+        const rect = stageSection.getBoundingClientRect();
+        const total = Math.max(stageSection.offsetHeight - window.innerHeight, 1);
+        const p = Math.min(Math.max(-rect.top / total, 0), 1);
 
-      const k0 = chapterKeyframes[i0];
-      const k1 = chapterKeyframes[i1];
+        const maxIdx = stepMeta.length - 1;
+        const scaled = p * maxIdx;
+        const i0 = Math.min(Math.floor(scaled), maxIdx);
+        const i1 = Math.min(i0 + 1, maxIdx);
+        const t = scaled - i0;
+        const ease = t * t * (3 - 2 * t);
 
-      const rx = lerp(k0.rx, k1.rx, eased) - mouseY * 4;
-      const ry = lerp(k0.ry, k1.ry, eased) + mouseX * 6;
-      const rz = lerp(k0.rz, k1.rz, eased);
-      const sc = lerp(k0.scale, k1.scale, eased);
+        const m0 = stepMeta[i0];
+        const m1 = stepMeta[i1];
 
-      phoneRig.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
-    } else if (phoneRig) {
-      phoneRig.style.transform = "none";
+        const tgtRx = lerp(m0.rx, m1.rx, ease) - pointerY * 3.5;
+        const tgtRy = lerp(m0.ry, m1.ry, ease) + pointerX * 5.5;
+        const tgtRz = lerp(m0.rz, m1.rz, ease);
+        const tgtSc = lerp(m0.sc, m1.sc, ease);
+
+        stageState.rx += (tgtRx - stageState.rx) * 0.1;
+        stageState.ry += (tgtRy - stageState.ry) * 0.1;
+        stageState.rz += (tgtRz - stageState.rz) * 0.1;
+        stageState.sc += (tgtSc - stageState.sc) * 0.1;
+
+        stageRig.style.transform = `rotateX(${stageState.rx.toFixed(2)}deg) rotateY(${stageState.ry.toFixed(2)}deg) rotateZ(${stageState.rz.toFixed(2)}deg) scale(${stageState.sc.toFixed(3)})`;
+        if (stageSpec) {
+          const sShift = 120 + stageState.ry * 2.2;
+          stageSpec.style.background = `linear-gradient(${sShift.toFixed(0)}deg, rgba(255,255,255,0.11) 0%, transparent 32%, transparent 72%, rgba(255,255,255,0.04) 100%)`;
+        }
+      } else if (stageRig) {
+        stageRig.style.transform = "none";
+      }
     }
-    requestAnimationFrame(updateStage3D);
+    requestAnimationFrame(animate3DRigs);
   }
-  requestAnimationFrame(updateStage3D);
+  requestAnimationFrame(animate3DRigs);
 
-  // IntersectionObserver determines active chapter
   const chapterObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
-          const idx = Number(entry.target.dataset.chapter || 0);
-          setChapter(idx);
+          setStep(Number(entry.target.dataset.step || 0));
         }
       });
     },
-    { threshold: 0.52, rootMargin: "-10% 0px -15% 0px" }
+    { threshold: 0.5, rootMargin: "-10% 0px -15% 0px" }
   );
-  chapters.forEach((card) => chapterObserver.observe(card));
+  chapters.forEach((ch) => chapterObserver.observe(ch));
+  chapters.forEach((ch, idx) => ch.addEventListener("click", () => setStep(idx)));
 
-  chapters.forEach((card, idx) => {
-    card.addEventListener("click", () => setChapter(idx));
-  });
-  dots.forEach((dot, idx) => {
-    dot.addEventListener("click", () => {
-      setChapter(idx);
-      chapters[idx]?.scrollIntoView({ behavior: "smooth", block: "center" });
+  // ────────────────────────────────────────────────────────────
+  // 4. REAL-TIME 20 FPS CHRONOMETER ENGINE (HERO + SANDBOX)
+  // ────────────────────────────────────────────────────────────
+  const heroMainEl = document.getElementById("hero-live-main");
+  const heroSubEl = document.getElementById("hero-face-sub");
+  const heroUnitEl = document.getElementById("hero-face-unit");
+  let heroFace = "decimal";
+
+  document.querySelectorAll("[data-hero-face]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-hero-face]").forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      heroFace = btn.dataset.heroFace;
+      if (heroMainEl) {
+        heroMainEl.classList.toggle("is-compact", heroFace === "breakdown" || heroFace === "birthday");
+      }
     });
   });
 
-  // ────────────────────────────────────────────────────────────
-  // 4. LIVE 20 FPS AGE CLOCK & SANDBOX ENGINE
-  // ────────────────────────────────────────────────────────────
-  const heroYearsEl = document.getElementById("hero-live-years");
-  const heroDaysEl = document.getElementById("hero-live-days");
-  const heroBeatsEl = document.getElementById("hero-live-beats");
-  const heroSolarEl = document.getElementById("hero-solar-km");
-
   const dobInput = document.getElementById("sim-dob");
   const simWidgetBox = document.getElementById("sim-widget-box");
-  const simSubtitle = document.getElementById("sim-subtitle");
+  const simSub = document.getElementById("sim-subtitle");
   const simMain = document.getElementById("sim-main-readout");
   const simMeta = document.getElementById("sim-meta-readout");
   const simBeats = document.getElementById("sim-beats");
   const simOrbit = document.getElementById("sim-orbit");
   const simWeeks = document.getElementById("sim-weeks");
   const simMars = document.getElementById("sim-mars");
+  let simFace = "decimal";
 
-  let currentFace = "decimal";
-
-  document.querySelectorAll("#sim-face-tabs .seg-btn").forEach((btn) => {
+  document.querySelectorAll("#sim-face-tabs .tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("#sim-face-tabs .seg-btn").forEach((b) => b.classList.remove("is-active"));
+      document.querySelectorAll("#sim-face-tabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
       btn.classList.add("is-active");
-      currentFace = btn.dataset.face;
+      simFace = btn.dataset.face;
     });
   });
 
-  document.querySelectorAll("#sim-theme-tabs .seg-btn").forEach((btn) => {
+  document.querySelectorAll("#sim-theme-tabs .tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("#sim-theme-tabs .seg-btn").forEach((b) => b.classList.remove("is-active"));
+      document.querySelectorAll("#sim-theme-tabs .tab-btn").forEach((b) => b.classList.remove("is-active"));
       btn.classList.add("is-active");
       if (simWidgetBox) {
-        simWidgetBox.className = `widget-preview theme-${btn.dataset.wtheme}`;
+        simWidgetBox.className = `widget-shell theme-${btn.dataset.wtheme}`;
       }
     });
   });
 
-  function computeAgeMetrics(birthDate, now) {
-    if (now < birthDate) {
+  function computeAge(birth, now) {
+    if (now < birth) {
       return {
-        decimalYears: 0,
-        years: 0,
-        months: 0,
-        days: 0,
-        hours: 0,
-        mins: 0,
-        secs: 0,
-        ms: 0,
-        totalSeconds: 0,
-        totalDays: 0,
-        nextBdayDays: 0,
-        nextBdayHours: 0,
-        nextBdayMins: 0,
-        nextBdaySecs: 0,
-        turningAge: 1
+        decimalYears: 0, years: 0, months: 0, days: 0, hours: 0, mins: 0, secs: 0, ms: 0,
+        totalSeconds: 0, totalDays: 0, nextBdayDays: 0, nextBdayHours: 0, nextBdayMins: 0, nextBdaySecs: 0, turningAge: 1
       };
     }
 
-    // Exact fractional year matching AgeCalculator.kt
-    let completedYears = now.getFullYear() - birthDate.getFullYear();
-    const mDiff = now.getMonth() - birthDate.getMonth();
-    if (mDiff < 0 || (mDiff === 0 && now.getDate() < birthDate.getDate())) {
-      completedYears--;
-    }
+    let completedYears = now.getFullYear() - birth.getFullYear();
+    const md = now.getMonth() - birth.getMonth();
+    if (md < 0 || (md === 0 && now.getDate() < birth.getDate())) completedYears--;
 
-    const lastBday = new Date(
-      birthDate.getFullYear() + completedYears,
-      birthDate.getMonth(),
-      birthDate.getDate(),
-      0,
-      0,
-      0,
-      0
-    );
-    const nextBday = new Date(
-      birthDate.getFullYear() + completedYears + 1,
-      birthDate.getMonth(),
-      birthDate.getDate(),
-      0,
-      0,
-      0,
-      0
-    );
-    const yearMs = nextBday - lastBday;
-    const elapsedInYear = now - lastBday;
-    const decimalYears = completedYears + (yearMs > 0 ? elapsedInYear / yearMs : 0);
+    const lastBday = new Date(birth.getFullYear() + completedYears, birth.getMonth(), birth.getDate());
+    const nextBday = new Date(birth.getFullYear() + completedYears + 1, birth.getMonth(), birth.getDate());
+    const decimalYears = completedYears + (now - lastBday) / Math.max(nextBday - lastBday, 1);
 
-    // Breakdown
     let cursor = new Date(lastBday.getTime());
     let months = 0;
     while (true) {
-      const candidate = new Date(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate());
-      if (candidate <= now) {
+      const nextMonth = new Date(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate());
+      if (nextMonth <= now) {
         months++;
-        cursor = candidate;
+        cursor = nextMonth;
       } else {
         break;
       }
     }
-    let remMs = now - cursor;
-    const days = Math.floor(remMs / 86400000);
-    remMs %= 86400000;
-    const hours = Math.floor(remMs / 3600000);
-    remMs %= 3600000;
-    const mins = Math.floor(remMs / 60000);
-    remMs %= 60000;
-    const secs = Math.floor(remMs / 1000);
-    const ms = Math.floor(remMs % 1000);
 
-    const totalMs = now - birthDate;
+    let rem = now - cursor;
+    const days = Math.floor(rem / 86400000);
+    rem %= 86400000;
+    const hours = Math.floor(rem / 3600000);
+    rem %= 3600000;
+    const mins = Math.floor(rem / 60000);
+    rem %= 60000;
+    const secs = Math.floor(rem / 1000);
+    const ms = Math.floor(rem % 1000);
+
+    const totalMs = now - birth;
     const totalSeconds = totalMs / 1000;
     const totalDays = Math.floor(totalMs / 86400000);
 
-    // Next Birthday Countdown
-    let bdayRem = nextBday - now;
-    const nextBdayDays = Math.floor(bdayRem / 86400000);
-    bdayRem %= 86400000;
-    const nextBdayHours = Math.floor(bdayRem / 3600000);
-    bdayRem %= 3600000;
-    const nextBdayMins = Math.floor(bdayRem / 60000);
-    bdayRem %= 60000;
-    const nextBdaySecs = Math.floor(bdayRem / 1000);
+    let bRem = nextBday - now;
+    const nextBdayDays = Math.floor(bRem / 86400000);
+    bRem %= 86400000;
+    const nextBdayHours = Math.floor(bRem / 3600000);
+    bRem %= 3600000;
+    const nextBdayMins = Math.floor(bRem / 60000);
+    bRem %= 60000;
+    const nextBdaySecs = Math.floor(bRem / 1000);
 
     return {
-      decimalYears,
-      years: completedYears,
-      months,
-      days,
-      hours,
-      mins,
-      secs,
-      ms,
-      totalSeconds,
-      totalDays,
-      nextBdayDays,
-      nextBdayHours,
-      nextBdayMins,
-      nextBdaySecs,
-      turningAge: completedYears + 1
+      decimalYears, years: completedYears, months, days, hours, mins, secs, ms,
+      totalSeconds, totalDays, nextBdayDays, nextBdayHours, nextBdayMins, nextBdaySecs, turningAge: completedYears + 1
     };
   }
 
-  const sampleBirth = new Date(2000, 0, 1, 0, 0, 0, 0);
+  const p2 = (n) => String(n).padStart(2, "0");
+  const p3 = (n) => String(n).padStart(3, "0");
+  const sampleDate = new Date(2000, 0, 1);
 
-  function pad2(n) {
-    return String(n).padStart(2, "0");
+  function formatFace(m, face) {
+    if (face === "decimal") {
+      return {
+        sub: "DECIMAL YEARS · 20 FPS",
+        main: m.decimalYears.toFixed(9),
+        meta: "YEARS ON EARTH"
+      };
+    }
+    if (face === "breakdown") {
+      return {
+        sub: `${m.years}Y ${m.months}M ${m.days}D`,
+        main: `${p2(m.hours)}:${p2(m.mins)}:${p2(m.secs)}.${p3(m.ms)}`,
+        meta: "CALENDAR BREAKDOWN"
+      };
+    }
+    if (face === "seconds") {
+      return {
+        sub: "ELAPSED SECONDS",
+        main: `${Math.floor(m.totalSeconds).toLocaleString("en-US")}.${p3(m.ms)} s`,
+        meta: "CONTINUOUS LIFE SECONDS"
+      };
+    }
+    return {
+      sub: `TURNING ${m.turningAge} IN`,
+      main: `${m.nextBdayDays}d ${p2(m.nextBdayHours)}h ${p2(m.nextBdayMins)}m ${p2(m.nextBdaySecs)}s`,
+      meta: "NEXT BIRTHDAY COUNTDOWN"
+    };
   }
 
-  function pad3(n) {
-    return String(n).padStart(3, "0");
-  }
-
-  function tickClocks() {
+  function tick() {
     const now = new Date();
+    const hm = computeAge(sampleDate, now);
+    const hf = formatFace(hm, heroFace);
+    if (heroSubEl) heroSubEl.textContent = hf.sub;
+    if (heroMainEl) heroMainEl.textContent = hf.main;
+    if (heroUnitEl) heroUnitEl.textContent = hf.meta;
 
-    // Hero live demo (2000-01-01 sample)
-    const heroStats = computeAgeMetrics(sampleBirth, now);
-    if (heroYearsEl) heroYearsEl.textContent = heroStats.decimalYears.toFixed(9);
-    if (heroDaysEl) heroDaysEl.textContent = heroStats.totalDays.toLocaleString("en-US");
-    if (heroBeatsEl) {
-      const beats = heroStats.totalSeconds * (80 / 60);
-      heroBeatsEl.textContent = `${(beats / 1e9).toFixed(2)}B`;
-    }
-    if (heroSolarEl) {
-      const km = Math.floor(heroStats.totalSeconds * 29.78);
-      heroSolarEl.textContent = `${km.toLocaleString("en-US")} km`;
-    }
-
-    // Interactive sandbox
-    let simDate = sampleBirth;
+    let simBirth = sampleDate;
     if (dobInput && dobInput.value) {
       const parts = dobInput.value.split("-").map(Number);
       if (parts.length === 3 && !parts.some(Number.isNaN)) {
-        simDate = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+        simBirth = new Date(parts[0], parts[1] - 1, parts[2]);
       }
     }
+    const sm = computeAge(simBirth, now);
+    const sf = formatFace(sm, simFace);
+    if (simSub) simSub.textContent = sf.sub;
+    if (simMain) simMain.textContent = sf.main;
+    if (simMeta) simMeta.textContent = sf.meta;
 
-    const s = computeAgeMetrics(simDate, now);
-    if (simMain && simSubtitle && simMeta) {
-      if (currentFace === "decimal") {
-        simSubtitle.textContent = "DECIMAL YEARS · 20 FPS";
-        simMain.textContent = s.decimalYears.toFixed(9);
-        simMeta.textContent = "YEARS ON EARTH";
-      } else if (currentFace === "breakdown") {
-        simSubtitle.textContent = `${s.years}Y ${s.months}M ${s.days}D`;
-        simMain.textContent = `${pad2(s.hours)}:${pad2(s.mins)}:${pad2(s.secs)}.${pad3(s.ms)}`;
-        simMeta.textContent = "EXACT CALENDAR BREAKDOWN";
-      } else if (currentFace === "seconds") {
-        simSubtitle.textContent = "ELAPSED SECONDS";
-        simMain.textContent = `${Math.floor(s.totalSeconds).toLocaleString("en-US")}.${pad3(s.ms)} s`;
-        simMeta.textContent = "CONTINUOUS LIFE SECONDS";
-      } else {
-        simSubtitle.textContent = `TURNING ${s.turningAge} IN`;
-        simMain.textContent = `${s.nextBdayDays}d ${pad2(s.nextBdayHours)}h ${pad2(s.nextBdayMins)}m ${pad2(s.nextBdaySecs)}s`;
-        simMeta.textContent = "NEXT BIRTHDAY COUNTDOWN";
-      }
-    }
-
-    if (simBeats) simBeats.textContent = Math.floor(s.totalSeconds * (80 / 60)).toLocaleString("en-US");
-    if (simOrbit) simOrbit.textContent = `${((s.totalSeconds * 29.78) / 1e9).toFixed(2)}B km`;
+    if (simBeats) simBeats.textContent = Math.floor(sm.totalSeconds * (80 / 60)).toLocaleString("en-US");
+    if (simOrbit) simOrbit.textContent = `${((sm.totalSeconds * 29.78) / 1e9).toFixed(2)}B km`;
     if (simWeeks) {
-      const weeksLived = Math.min(4680, Math.floor(s.years * 52 + (s.totalDays % 365) / 7));
-      simWeeks.textContent = `${weeksLived.toLocaleString("en-US")} / 4,680`;
+      const weeks = Math.min(4680, Math.floor(sm.years * 52 + (sm.totalDays % 365) / 7));
+      simWeeks.textContent = `${weeks.toLocaleString("en-US")} / 4,680`;
     }
-    if (simMars) simMars.textContent = `${(s.decimalYears / 1.8808476).toFixed(2)} yrs`;
+    if (simMars) simMars.textContent = `${(sm.decimalYears / 1.8808476).toFixed(2)} yrs`;
   }
 
-  tickClocks();
-  setInterval(tickClocks, 50);
+  tick();
+  setInterval(tick, 50);
 
   // ────────────────────────────────────────────────────────────
   // 5. 3D PERSPECTIVE SCREENSHOT DECK & LIGHTBOX
   // ────────────────────────────────────────────────────────────
-  const deckScreens = [
+  const deckData = [
     { src: "screenshots/setup.png", title: "Setup & Birth Date Picker" },
     { src: "screenshots/clock_decimal.png", title: "Decimal Years (9-Decimal Precision)" },
     { src: "screenshots/clock_breakdown.png", title: "Calendar Age Breakdown" },
@@ -438,7 +402,7 @@
     { src: "screenshots/cosmic.png", title: "Cosmic & Biological Vitality" },
     { src: "screenshots/life_grid.png", title: "90-Year Life in Weeks Grid" },
     { src: "screenshots/milestones.png", title: "Chronological Life Milestones" },
-    { src: "screenshots/share_card.png", title: "Shareable Social Story Cards" }
+    { src: "screenshots/share_card.png", title: "Shareable Story Cards" }
   ];
 
   const deckStage = document.getElementById("deck-stage");
@@ -450,7 +414,7 @@
   const lightboxCap = document.getElementById("lightbox-caption");
   const lightboxClose = document.getElementById("lightbox-close");
 
-  let deckIndex = 1; // Start on Decimal Years
+  let deckIdx = 1;
 
   function openLightbox(item) {
     if (!lightbox || !lightboxImg || !lightboxCap) return;
@@ -464,18 +428,16 @@
     if (lightbox) lightbox.hidden = true;
   }
 
-  if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
-  if (lightbox) {
-    lightbox.addEventListener("click", (e) => {
-      if (e.target === lightbox) closeLightbox();
-    });
-  }
+  lightboxClose?.addEventListener("click", closeLightbox);
+  lightbox?.addEventListener("click", (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeLightbox();
   });
 
   if (deckStage) {
-    const cardEls = deckScreens.map((item, i) => {
+    const cards = deckData.map((item, i) => {
       const card = document.createElement("div");
       card.className = "deck-card";
       const img = document.createElement("img");
@@ -485,11 +447,10 @@
       card.appendChild(img);
 
       card.addEventListener("click", () => {
-        if (deckIndex === i) {
-          openLightbox(item);
-        } else {
-          deckIndex = i;
-          layoutDeck();
+        if (deckIdx === i) openLightbox(item);
+        else {
+          deckIdx = i;
+          renderDeck();
         }
       });
 
@@ -497,47 +458,48 @@
       return card;
     });
 
-    function layoutDeck() {
-      const stepX = window.innerWidth < 680 ? 115 : 165;
-      cardEls.forEach((el, i) => {
-        const offset = i - deckIndex;
+    function renderDeck() {
+      const stepX = window.innerWidth < 680 ? 115 : 168;
+      cards.forEach((card, i) => {
+        const offset = i - deckIdx;
         const abs = Math.abs(offset);
         const clamped = Math.max(-3, Math.min(3, offset));
         const tx = clamped * stepX;
         const tz = -abs * 130;
-        const ry = clamped * -20;
-        const sc = Math.max(0.62, 1 - abs * 0.12);
-        const op = abs > 3 ? 0 : Math.max(0.25, 1 - abs * 0.24);
+        const ry = clamped * -18;
+        const sc = Math.max(0.64, 1 - abs * 0.12);
+        const op = abs > 3 ? 0 : Math.max(0.24, 1 - abs * 0.24);
 
-        el.style.transform = `translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(${sc})`;
-        el.style.opacity = String(op);
-        el.style.zIndex = String(20 - abs);
-        el.style.pointerEvents = abs > 3 ? "none" : "auto";
-        el.classList.toggle("is-center", offset === 0);
+        card.style.transform = `translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) scale(${sc})`;
+        card.style.opacity = String(op);
+        card.style.zIndex = String(20 - abs);
+        card.style.pointerEvents = abs > 3 ? "none" : "auto";
+        card.classList.toggle("is-center", offset === 0);
       });
 
       if (deckCaption) {
-        const num = String(deckIndex + 1).padStart(2, "0");
-        deckCaption.textContent = `${num} / ${deckScreens.length} · ${deckScreens[deckIndex].title}`;
+        deckCaption.textContent = `${p2(deckIdx + 1)} / ${deckData.length} · ${deckData[deckIdx].title}`;
       }
     }
 
-    deckPrev?.addEventListener("click", () => {
-      deckIndex = (deckIndex - 1 + deckScreens.length) % deckScreens.length;
-      layoutDeck();
+    const moveDeck = (delta) => {
+      deckIdx = (deckIdx + delta + deckData.length) % deckData.length;
+      renderDeck();
+    };
+
+    deckPrev?.addEventListener("click", () => moveDeck(-1));
+    deckNext?.addEventListener("click", () => moveDeck(1));
+    deckStage.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") moveDeck(-1);
+      if (e.key === "ArrowRight") moveDeck(1);
     });
 
-    deckNext?.addEventListener("click", () => {
-      deckIndex = (deckIndex + 1) % deckScreens.length;
-      layoutDeck();
-    });
-
-    window.addEventListener("resize", layoutDeck);
-    layoutDeck();
+    window.addEventListener("resize", renderDeck);
+    renderDeck();
   }
 
   // ────────────────────────────────────────────────────────────
-  // 6. COPY TOAST + LIVE GITHUB LATEST RELEASE HYDRATION
+  // 6. COPY TOAST + GITHUB LATEST RELEASE HYDRATION
   // ────────────────────────────────────────────────────────────
   const toastEl = document.getElementById("toast");
   let toastTimer = null;
@@ -547,36 +509,34 @@
     toastEl.textContent = msg;
     toastEl.classList.add("is-visible");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("is-visible"), 2200);
+    toastTimer = setTimeout(() => toastEl.classList.remove("is-visible"), 2000);
   }
 
-  document.querySelectorAll(".copy-btn").forEach((btn) => {
+  document.querySelectorAll(".copy-chip").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      const text = btn.dataset.copy || "";
       try {
-        await navigator.clipboard.writeText(text);
-        showToast("Copied to clipboard!");
+        await navigator.clipboard.writeText(btn.dataset.copy || "");
+        showToast("Copied to clipboard");
       } catch {
-        showToast("Copy unavailable in this context");
+        showToast("Copy unavailable");
       }
     });
   });
 
-  // Dynamically hydrate latest release details if newer tags are published
-  async function syncLatestRelease() {
+  async function hydrateLatestRelease() {
     try {
       const res = await fetch("https://api.github.com/repos/hariharanboss/ageclock/releases/latest", {
         headers: { Accept: "application/vnd.github+json" }
       });
       if (!res.ok) return;
       const rel = await res.json();
-      if (!rel || !rel.tag_name) return;
+      if (!rel?.tag_name) return;
 
       const apk = (rel.assets || []).find((a) => a.name && a.name.endsWith(".apk"));
       const tag = rel.tag_name;
       const sizeMb = apk ? (apk.size / (1024 * 1024)).toFixed(1) : "14.2";
 
-      const navPill = document.getElementById("nav-version-pill");
+      const navVer = document.getElementById("nav-version");
       const heroBtn = document.getElementById("hero-download-btn");
       const heroMeta = document.getElementById("hero-apk-meta");
       const dlTag = document.getElementById("dl-release-tag");
@@ -587,14 +547,14 @@
       const dlFile = document.getElementById("dl-file-name");
       const dlSize = document.getElementById("dl-file-size");
 
-      if (navPill) navPill.textContent = tag;
+      if (navVer) navVer.textContent = tag;
       if (dlTag) dlTag.textContent = `LATEST RELEASE · ${tag.toUpperCase()}`;
       if (dlTitle && rel.name) dlTitle.textContent = rel.name;
       if (dlNotes && rel.html_url) dlNotes.href = rel.html_url;
 
       if (apk) {
         if (heroBtn) heroBtn.href = apk.browser_download_url;
-        if (heroMeta) heroMeta.textContent = `(${tag} · ${sizeMb} MB)`;
+        if (heroMeta) heroMeta.textContent = `${tag} · ${sizeMb} MB`;
         if (dlBtn) dlBtn.href = apk.browser_download_url;
         if (dlLabel) dlLabel.textContent = `Download ${apk.name}`;
         if (dlFile) dlFile.textContent = apk.name;
@@ -602,15 +562,15 @@
         if (apk.digest && apk.digest.startsWith("sha256:")) {
           const sha = apk.digest.replace("sha256:", "");
           const shaEl = document.getElementById("dl-sha256");
-          const shaCopy = document.querySelector(".checksum-box .copy-btn");
+          const shaBtn = document.querySelector(".sha-panel .copy-chip");
           if (shaEl) shaEl.textContent = sha;
-          if (shaCopy) shaCopy.dataset.copy = sha;
+          if (shaBtn) shaBtn.dataset.copy = sha;
         }
       }
     } catch {
-      // Static fallback metadata already matches v2.4.4 release
+      // Static fallback metadata remains active
     }
   }
 
-  syncLatestRelease();
+  hydrateLatestRelease();
 })();
