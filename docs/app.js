@@ -122,6 +122,16 @@
     ry: createSpring(-9),
     ty: createSpring(0)
   };
+  let lastHeroTransform = "";
+  let isInteractingHeroControls = false;
+
+  const heroSwitcher = document.querySelector(".oled-switcher");
+  heroSwitcher?.addEventListener("pointerenter", () => {
+    isInteractingHeroControls = true;
+  });
+  heroSwitcher?.addEventListener("pointerleave", () => {
+    isInteractingHeroControls = false;
+  });
 
   const studioKeyframes = [
     { rx: 5, ry: -13, rz: -1.4, sc: 1.0 },
@@ -145,20 +155,26 @@
     if (!reducedMotion) {
       const isMobile = window.innerWidth <= 960;
 
-      // Hero phone: pointer + scroll-linked 3D tilt on both desktop and mobile
+      // Hero phone: pointer + scroll-linked 3D tilt (settled writes skipped so hit-testing stays rock-solid)
       if (heroRig) {
         const scrollShift = Math.min(window.scrollY / 520, 1);
         const rxTarget = (isMobile ? 2 : 5) - my * 4.5 + scrollShift * 6;
         const ryTarget = (isMobile ? -5 + scrollShift * 10 : -9 + mx * 7.5);
         const tyTarget = scrollShift * (isMobile ? -12 : -22);
 
-        const rx = stepSpring(heroSpr.rx, rxTarget);
-        const ry = stepSpring(heroSpr.ry, ryTarget);
-        const ty = stepSpring(heroSpr.ty, tyTarget);
+        if (!isInteractingHeroControls) {
+          const rx = stepSpring(heroSpr.rx, rxTarget);
+          const ry = stepSpring(heroSpr.ry, ryTarget);
+          const ty = stepSpring(heroSpr.ty, tyTarget);
+          const nextTransform = `translateY(${ty.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
 
-        heroRig.style.transform = `translateY(${ty.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-        if (heroRim) {
-          heroRim.style.background = `linear-gradient(${(120 + ry * 2.2).toFixed(0)}deg, rgba(255,255,255,0.1) 0%, transparent 34%)`;
+          if (nextTransform !== lastHeroTransform) {
+            lastHeroTransform = nextTransform;
+            heroRig.style.transform = nextTransform;
+            if (heroRim) {
+              heroRim.style.background = `linear-gradient(${(120 + ry * 2.2).toFixed(0)}deg, rgba(255,255,255,0.1) 0%, transparent 34%)`;
+            }
+          }
         }
       }
 
@@ -299,14 +315,16 @@
   const heroUnitEl = document.getElementById("hero-face-unit");
   let heroFace = "decimal";
 
-  document.querySelectorAll("[data-hero-face]").forEach((btn) => {
+  const heroFaceBtns = Array.from(document.querySelectorAll("[data-hero-face]"));
+  heroFaceBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-hero-face]").forEach((b) => b.classList.remove("is-on"));
+      heroFaceBtns.forEach((b) => b.classList.remove("is-on"));
       btn.classList.add("is-on");
-      heroFace = btn.dataset.heroFace;
+      heroFace = btn.dataset.heroFace || "decimal";
       if (heroMainEl) {
         heroMainEl.classList.toggle("is-compact", heroFace !== "decimal");
       }
+      tickClocks();
       if (heroReadoutWrap) {
         heroReadoutWrap.classList.add("is-switching");
         setTimeout(() => heroReadoutWrap.classList.remove("is-switching"), 180);
