@@ -1028,6 +1028,7 @@ private fun shareMilestone(context: android.content.Context, milestone: LifeMile
         "${milestone.philosophyQuote}"
         
         Tracked with AgeClock: Live Life in Motion
+        ${com.example.ageinmotionv2.update.GitHubUpdater.WEBSITE_URL}
     """.trimIndent()
 
     val intent = Intent(Intent.ACTION_SEND).apply {

@@ -52,6 +52,8 @@ sealed interface DownloadState {
  */
 object GitHubUpdater {
 
+    const val WEBSITE_URL = "https://hariharanboss.github.io/ageclock/"
+
     private const val LATEST_RELEASE_API =
         "https://api.github.com/repos/hariharanboss/ageclock/releases/latest"
     private const val CONNECT_TIMEOUT_MS = 10_000

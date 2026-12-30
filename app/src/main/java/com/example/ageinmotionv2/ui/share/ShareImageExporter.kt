@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import com.example.ageinmotionv2.update.GitHubUpdater
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -298,7 +299,10 @@ object ShareImageExporter {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_SUBJECT, "My Exact Age in Motion")
-            putExtra(Intent.EXTRA_TEXT, "Tracking my life in continuous motion with AgeClock! ⏳")
+            putExtra(
+                Intent.EXTRA_TEXT,
+                "Tracking my life in continuous motion with AgeClock! ⏳\n${GitHubUpdater.WEBSITE_URL}"
+            )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val chooser = Intent.createChooser(intent, "Share Your Age Card")

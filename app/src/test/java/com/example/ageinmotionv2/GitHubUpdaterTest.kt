@@ -24,6 +24,7 @@ class GitHubUpdaterTest {
 
     @Test
     fun isNewerVersion_comparesSemverComponentsCorrectly() {
+        assertTrue(GitHubUpdater.isNewerVersion("v2.4.10", "2.4.9"))
         assertTrue(GitHubUpdater.isNewerVersion("v2.4.7", "2.4.6"))
         assertTrue(GitHubUpdater.isNewerVersion("v2.5.0", "2.4.9"))
         assertTrue(GitHubUpdater.isNewerVersion("v3.0", "2.9.9"))

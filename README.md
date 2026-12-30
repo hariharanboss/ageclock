@@ -13,7 +13,7 @@
 
 ## Download
 
-Grab the signed APK (`AgeClock-v2.4.9.apk`) directly from [**GitHub Releases**](https://github.com/hariharanboss/ageclock/releases/latest).
+Grab the signed APK (`AgeClock-v2.4.10.apk`) directly from [**GitHub Releases**](https://github.com/hariharanboss/ageclock/releases/latest).
 
 - **Package ID:** `com.example.ageinmotionv2`
 - **Minimum Android Version:** Android 8.0 Oreo (API 26)
