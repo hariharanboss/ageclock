@@ -54,6 +54,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,10 +64,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ageinmotionv2.core.AgeCalculator
 import com.example.ageinmotionv2.data.AgePreferences
@@ -89,6 +95,12 @@ import com.example.ageinmotionv2.ui.navigation.AppTab
 import com.example.ageinmotionv2.ui.navigation.TabComingSoonScreen
 import com.example.ageinmotionv2.ui.share.ShareCardData
 import com.example.ageinmotionv2.ui.share.ShareCardDialog
+import com.example.ageinmotionv2.ui.update.UpdateDialog
+import com.example.ageinmotionv2.update.AppReleaseInfo
+import com.example.ageinmotionv2.update.DownloadState
+import com.example.ageinmotionv2.update.GitHubUpdater
+import com.example.ageinmotionv2.update.UpdateCheckResult
+import java.io.File
 import java.util.Locale
 import com.example.ageinmotionv2.ui.theme.AgeInMotionV2Theme
 import kotlinx.coroutines.delay
@@ -143,6 +155,109 @@ fun AgeInMotionApp(
     val scope = rememberCoroutineScope()
     var isEditing by remember { mutableStateOf(false) }
 
+    var dialogRelease by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    var bannerRelease by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    var isCheckingUpdates by remember { mutableStateOf(false) }
+    var downloadState by remember { mutableStateOf<DownloadState>(DownloadState.Idle) }
+    var needsInstallPermission by remember { mutableStateOf(false) }
+    var pendingInstallerFile by remember { mutableStateOf<File?>(null) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+
+    fun checkForUpdates(manual: Boolean) {
+        if (isCheckingUpdates) return
+        val knownRelease = bannerRelease
+        if (manual && knownRelease != null) {
+            downloadState = DownloadState.Idle
+            needsInstallPermission = false
+            pendingInstallerFile = null
+            dialogRelease = knownRelease
+            return
+        }
+        scope.launch {
+            isCheckingUpdates = true
+            val result = GitHubUpdater.checkForUpdate()
+            isCheckingUpdates = false
+            preferences.saveLastUpdateCheckMs(System.currentTimeMillis())
+
+            when (result) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    bannerRelease = result.release
+                    val dismissedTag = preferences.dismissedUpdateTag.first()
+                    if (manual || dismissedTag != result.release.tagName) {
+                        downloadState = DownloadState.Idle
+                        needsInstallPermission = false
+                        pendingInstallerFile = null
+                        dialogRelease = result.release
+                    }
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    bannerRelease = null
+                    if (manual) {
+                        Toast.makeText(
+                            context,
+                            "You're on the latest version (v${result.currentVersion})",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                is UpdateCheckResult.Error -> {
+                    if (manual) {
+                        Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
+    fun startDownloadAndInstall(release: AppReleaseInfo) {
+        downloadJob?.cancel()
+        needsInstallPermission = false
+        pendingInstallerFile = null
+        downloadJob = scope.launch {
+            GitHubUpdater.downloadApk(context, release).collect { state ->
+                downloadState = state
+                if (state is DownloadState.ReadyToInstall) {
+                    pendingInstallerFile = state.apkFile
+                    if (GitHubUpdater.canInstallPackages(context)) {
+                        needsInstallPermission = false
+                        if (!GitHubUpdater.launchApkInstaller(context, state.apkFile)) {
+                            downloadState = DownloadState.Failed("Unable to launch Android package installer.")
+                        }
+                    } else {
+                        needsInstallPermission = true
+                    }
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val lastCheck = preferences.lastUpdateCheckMs.first()
+        val twelveHoursMs = 12L * 60L * 60L * 1000L
+        if (System.currentTimeMillis() - lastCheck >= twelveHoursMs) {
+            checkForUpdates(manual = false)
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val pendingFile = pendingInstallerFile
+                if (pendingFile != null && GitHubUpdater.canInstallPackages(context)) {
+                    needsInstallPermission = false
+                    if (!GitHubUpdater.launchApkInstaller(context, pendingFile)) {
+                        downloadState = DownloadState.Failed("Unable to launch Android package installer.")
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     val onThemeToggle: () -> Unit = {
         scope.launch {
             preferences.saveDarkTheme(!isDarkTheme)
@@ -193,6 +308,8 @@ fun AgeInMotionApp(
                 clockFace = clockFaceFlow,
                 widgetTheme = widgetThemeFlow,
                 isDarkTheme = isDarkTheme,
+                isCheckingUpdates = isCheckingUpdates,
+                updateAvailableTag = bannerRelease?.tagName,
                 onThemeToggle = onThemeToggle,
                 onClockFaceChange = {
                     scope.launch { preferences.saveClockFace(it) }
@@ -202,6 +319,50 @@ fun AgeInMotionApp(
                 },
                 onEdit = {
                     isEditing = true
+                },
+                onCheckForUpdates = {
+                    checkForUpdates(manual = true)
+                }
+            )
+        }
+
+        val activeRelease = dialogRelease
+        if (activeRelease != null) {
+            UpdateDialog(
+                release = activeRelease,
+                downloadState = downloadState,
+                needsInstallPermission = needsInstallPermission,
+                onStartDownload = { startDownloadAndInstall(activeRelease) },
+                onInstallNow = {
+                    val readyFile = (downloadState as? DownloadState.ReadyToInstall)?.apkFile
+                        ?: pendingInstallerFile
+                    if (readyFile != null) {
+                        if (GitHubUpdater.canInstallPackages(context)) {
+                            needsInstallPermission = false
+                            if (!GitHubUpdater.launchApkInstaller(context, readyFile)) {
+                                downloadState = DownloadState.Failed("Unable to launch Android package installer.")
+                            }
+                        } else {
+                            needsInstallPermission = true
+                            GitHubUpdater.openInstallPermissionSettings(context)
+                        }
+                    }
+                },
+                onOpenPermissionSettings = {
+                    GitHubUpdater.openInstallPermissionSettings(context)
+                },
+                onDismiss = {
+                    if (downloadState is DownloadState.Idle) {
+                        scope.launch {
+                            preferences.saveDismissedUpdateTag(activeRelease.tagName)
+                        }
+                    }
+                    downloadJob?.cancel()
+                    downloadJob = null
+                    pendingInstallerFile = null
+                    needsInstallPermission = false
+                    downloadState = DownloadState.Idle
+                    dialogRelease = null
                 }
             )
         }
@@ -215,10 +376,13 @@ fun AgeDisplayScreen(
     clockFace: ClockFace,
     widgetTheme: WidgetTheme,
     isDarkTheme: Boolean,
+    isCheckingUpdates: Boolean,
+    updateAvailableTag: String?,
     onThemeToggle: () -> Unit,
     onClockFaceChange: (ClockFace) -> Unit,
     onWidgetThemeChange: (WidgetTheme) -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onCheckForUpdates: () -> Unit
 ) {
 
     val context = LocalContext.current
@@ -603,12 +767,31 @@ fun AgeDisplayScreen(
                                             )
                                         }
 
-                                        Text(
-                                            text = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                        val footerLabel = when {
+                                            isCheckingUpdates -> "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Checking…"
+                                            updateAvailableTag != null -> "Update $updateAvailableTag available • Tap to install"
+                                            else -> "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Check for updates"
+                                        }
+
+                                        TextButton(
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onCheckForUpdates()
+                                            },
+                                            enabled = !isCheckingUpdates,
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                                             modifier = Modifier.padding(bottom = 6.dp)
-                                        )
+                                        ) {
+                                            Text(
+                                                text = footerLabel,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                                color = if (updateAvailableTag != null) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }

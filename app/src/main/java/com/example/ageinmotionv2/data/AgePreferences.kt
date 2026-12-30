@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.ageinmotionv2.ui.ClockFace
@@ -26,6 +27,8 @@ class AgePreferences(
         val CLOCK_FACE = intPreferencesKey("clock_face")
         val DARK_THEME = booleanPreferencesKey("dark_theme")
         val WIDGET_THEME = intPreferencesKey("widget_theme")
+        val LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
+        val DISMISSED_UPDATE_TAG = stringPreferencesKey("dismissed_update_tag")
     }
 
     val darkTheme: Flow<Boolean?> =
@@ -54,6 +57,28 @@ class AgePreferences(
             val ordinal = preferences[Keys.WIDGET_THEME] ?: WidgetTheme.Default.ordinal
             WidgetTheme.entries.getOrElse(ordinal) { WidgetTheme.Default }
         }
+
+    val lastUpdateCheckMs: Flow<Long> =
+        context.ageDataStore.data.map { preferences ->
+            preferences[Keys.LAST_UPDATE_CHECK_MS] ?: 0L
+        }
+
+    val dismissedUpdateTag: Flow<String?> =
+        context.ageDataStore.data.map { preferences ->
+            preferences[Keys.DISMISSED_UPDATE_TAG]
+        }
+
+    suspend fun saveLastUpdateCheckMs(timestampMs: Long) {
+        context.ageDataStore.edit { preferences ->
+            preferences[Keys.LAST_UPDATE_CHECK_MS] = timestampMs
+        }
+    }
+
+    suspend fun saveDismissedUpdateTag(tag: String) {
+        context.ageDataStore.edit { preferences ->
+            preferences[Keys.DISMISSED_UPDATE_TAG] = tag
+        }
+    }
 
     suspend fun saveWidgetTheme(
         theme: WidgetTheme
