@@ -32,7 +32,7 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=251" />
+  <link rel="stylesheet" href="styles.css?v=253" />
 </head>
 <body>
   <!-- Subtle tactile grain -->
@@ -84,7 +84,7 @@
         >
           GitHub ↗
         </a>
-        <a href="#download" class="cta-pill">Get APK</a>
+        <a href="#download" class="cta-pill">Download APK</a>
 
         <button
           type="button"
@@ -445,14 +445,26 @@
           <h2>All ten screens.</h2>
           <p>Swipe or drag horizontally, or tap any screen to inspect full resolution.</p>
         </div>
-        <div class="filmstrip-nav">
-          <button type="button" class="btn-outline btn-compact" id="strip-prev" aria-label="Scroll left">←</button>
-          <button type="button" class="btn-outline btn-compact" id="strip-next" aria-label="Scroll right">→</button>
-        </div>
       </div>
 
-      <div class="filmstrip-track" id="filmstrip-track" tabindex="0" aria-label="App screenshots">
-        <!-- Populated by app.js -->
+      <div class="filmstrip-stage">
+        <button
+          type="button"
+          class="btn-outline filmstrip-arrow filmstrip-arrow-prev"
+          id="strip-prev"
+          aria-label="Scroll left"
+        >←</button>
+
+        <div class="filmstrip-track" id="filmstrip-track" tabindex="0" aria-label="App screenshots">
+          <!-- Populated by app.js -->
+        </div>
+
+        <button
+          type="button"
+          class="btn-outline filmstrip-arrow filmstrip-arrow-next"
+          id="strip-next"
+          aria-label="Scroll right"
+        >→</button>
       </div>
     </section>
 
@@ -614,6 +626,6 @@ cd ageclock
   <!-- Copy Toast -->
   <div id="toast" class="toast mono" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=250"></script>
+  <script src="app.js?v=253"></script>
 </body>
 </html>

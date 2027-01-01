@@ -248,19 +248,28 @@
     mobileStepTabs.forEach((tb, i) => tb.classList.toggle("is-active", i === safeIdx));
   }
 
-  const stepObs = new IntersectionObserver(
-    (entries) => {
-      if (window.innerWidth <= 960 || performance.now() < ignoreObserverUntil) return;
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setStep(Number(entry.target.dataset.step || 0));
-        }
-      });
-    },
-    { threshold: 0.5, rootMargin: "-10% 0px -15% 0px" }
-  );
-  steps.forEach((s) => stepObs.observe(s));
-  steps.forEach((s, idx) => s.addEventListener("click", () => setStep(idx)));
+  function updateActiveStepFromScroll() {
+    if (window.innerWidth <= 960 || performance.now() < ignoreObserverUntil || steps.length === 0) return;
+    const focusY = window.innerHeight * 0.44;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    steps.forEach((step, idx) => {
+      const r = step.getBoundingClientRect();
+      const center = r.top + r.height / 2;
+      const dist = Math.abs(center - focusY);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = idx;
+      }
+    });
+    setStep(bestIdx);
+  }
+
+  window.addEventListener("scroll", updateActiveStepFromScroll, { passive: true });
+  steps.forEach((s, idx) => s.addEventListener("click", () => {
+    ignoreObserverUntil = performance.now() + 650;
+    setStep(idx);
+  }));
   mobileStepTabs.forEach((tb, idx) => tb.addEventListener("click", () => setStep(idx)));
   dots.forEach((d, idx) => {
     d.addEventListener("click", () => {

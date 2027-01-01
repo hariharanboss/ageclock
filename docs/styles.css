@@ -706,7 +706,7 @@ html[data-theme="dark"] .phone-shadow-ground {
 .studio-band {
   background: var(--studio-bg);
   color: var(--studio-ink);
-  padding: 5.5rem 0;
+  padding: 5.5rem 0 4rem;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   overflow-x: clip;
@@ -769,14 +769,14 @@ html[data-theme="dark"] .phone-shadow-ground {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3.5rem;
-  align-items: start;
+  align-items: stretch;
 }
 
 .studio-chapters {
   display: flex;
   flex-direction: column;
-  gap: 15vh;
-  padding: 4vh 0 14vh;
+  gap: 5.5rem;
+  padding: 0.5rem 0 17rem;
 }
 
 .studio-step {
@@ -784,23 +784,25 @@ html[data-theme="dark"] .phone-shadow-ground {
   gap: 1.25rem;
   padding: 1.5rem 0;
   border-top: 1px solid var(--studio-line);
-  opacity: 0.36;
-  transform: translateX(-6px);
-  transition: opacity 0.4s var(--ease), transform 0.4s var(--ease), border-color 0.4s var(--ease);
+  opacity: 1;
+  transition: border-color 0.35s var(--ease);
   cursor: pointer;
 }
 
 .studio-step.is-active {
-  opacity: 1;
-  transform: translateX(0);
   border-top-color: var(--accent);
 }
 
 .step-num {
   font-size: 0.78rem;
-  color: var(--accent);
+  color: var(--studio-mid);
   padding-top: 0.28rem;
   flex-shrink: 0;
+  transition: color 0.3s ease;
+}
+
+.studio-step.is-active .step-num {
+  color: var(--accent);
 }
 
 .studio-step h3 {
@@ -808,6 +810,7 @@ html[data-theme="dark"] .phone-shadow-ground {
   font-size: 1.32rem;
   font-weight: 600;
   letter-spacing: -0.02em;
+  color: var(--studio-ink);
 }
 
 .studio-step p {
@@ -817,25 +820,22 @@ html[data-theme="dark"] .phone-shadow-ground {
 }
 
 .studio-sticky-col {
-  position: sticky;
-  top: 84px;
-  height: calc(100vh - 100px);
-  min-height: 620px;
   display: flex;
-  align-items: center;
   justify-content: center;
-  perspective: 1600px;
+  align-items: flex-start;
+  padding-top: 0.5rem;
 }
 
 .studio-stage-wrap {
+  position: sticky;
+  top: 88px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  transform-style: preserve-3d;
+  perspective: 1600px;
 }
 
 .studio-rig {
-  transform-style: preserve-3d;
   will-change: transform;
 }
 
@@ -861,7 +861,7 @@ html[data-theme="dark"] .phone-shadow-ground {
 .studio-progress-dots {
   display: flex;
   gap: 0.5rem;
-  margin-top: 1.35rem;
+  margin-top: 0.85rem;
 }
 
 .s-dot {
@@ -1339,10 +1339,42 @@ html[data-theme="dark"] .phone-shadow-ground {
   color: var(--ink-mid);
 }
 
-.filmstrip-nav {
-  display: flex;
-  gap: 0.5rem;
-  flex-shrink: 0;
+.filmstrip-stage {
+  position: relative;
+}
+
+.filmstrip-arrow {
+  position: absolute;
+  top: 46%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--header-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-soft);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.filmstrip-arrow:hover {
+  transform: translateY(-50%) scale(1.05);
+}
+
+.filmstrip-arrow:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
+.filmstrip-arrow-prev {
+  left: max(1rem, calc((100vw - 1140px) / 2));
+}
+
+.filmstrip-arrow-next {
+  right: max(1rem, calc((100vw - 1140px) / 2));
 }
 
 .filmstrip-track {
@@ -1801,11 +1833,14 @@ html[data-theme="dark"] .phone-shadow-ground {
 
   .studio-sticky-col {
     position: relative;
-    top: 0;
-    height: auto;
-    min-height: 590px;
+    padding-top: 0;
     order: -1;
     margin-bottom: 0.5rem;
+  }
+
+  .studio-stage-wrap {
+    position: relative;
+    top: 0;
   }
 
   /* On mobile, show only the active step card cleanly right below the phone */
@@ -1816,8 +1851,6 @@ html[data-theme="dark"] .phone-shadow-ground {
 
   .studio-step {
     display: none;
-    opacity: 1;
-    transform: none;
     border-top-color: var(--accent);
     padding: 1.15rem 0 0;
   }
@@ -1875,6 +1908,19 @@ html[data-theme="dark"] .phone-shadow-ground {
 
   .strip-item {
     flex: 0 0 184px;
+  }
+
+  .filmstrip-arrow {
+    width: 36px;
+    height: 36px;
+  }
+
+  .filmstrip-arrow-prev {
+    left: 0.55rem;
+  }
+
+  .filmstrip-arrow-next {
+    right: 0.55rem;
   }
 
   .lightbox-arrow {
